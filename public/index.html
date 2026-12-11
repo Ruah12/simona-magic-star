@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf5ec">
+  <meta name="description" content="Решай примеры на умножение, проходи пять миров и зажги волшебную звезду.">
+  <title>Симона и волшебная звезда</title>
+  <link rel="icon" type="image/png" href="assets/star.png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="audio.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="page" id="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-star" aria-hidden="true">✦</span><span>Пять волшебных миров</span></div>
+      <div class="toolbar">
+        <button type="button" class="toolbar-button" id="settingsOpen" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span> Настройки</button>
+      </div>
+    </header>
+
+    <section aria-labelledby="title">
+      <div class="intro">
+        <div>
+          <p class="eyebrow">Таблица умножения · 1–10</p>
+          <h1 id="title">Симона и волшебная звезда</h1>
+          <p>Решай примеры, открывай порталы и помоги зверятам зажечь звезду.</p>
+        </div>
+        <span id="starBadge" class="star-badge" hidden><span aria-hidden="true">✦</span> Звезда с тобой</span>
+      </div>
+
+      <ol id="map" class="map" aria-label="Карта миров"></ol>
+
+      <div class="game">
+        <section class="scene" id="scene" aria-labelledby="sceneTitle">
+          <img class="scenery" id="scenery" src="assets/worlds/burrows.jpg" alt="">
+          <div class="scene-shade"></div>
+          <div id="trail" class="trail" aria-hidden="true"></div>
+          <div id="magicStar" class="magic-star" aria-hidden="true" hidden>
+            <span>✦</span><i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i>
+          </div>
+          <div id="hero" class="hero" aria-hidden="true">
+            <div class="character">
+              <img id="heroArt" src="assets/characters/hero-purple.png" alt="">
+              <span id="heroStar" class="hero-star" hidden>✦</span>
+            </div>
+            <img id="petArt" class="pet" alt="" hidden>
+          </div>
+          <div id="portal" class="portal" aria-hidden="true" hidden><span>✦</span></div>
+          <div class="scene-heading">
+            <p class="scene-order" id="sceneOrder">Мир 1 из 5</p>
+            <h2 id="sceneTitle">Хомячьи норки</h2>
+          </div>
+          <div class="scene-footer">
+            <div id="sceneProgress" class="scene-progress" role="img"></div>
+            <span class="companion" id="companion" hidden></span>
+          </div>
+        </section>
+
+        <section class="challenge" aria-label="Задание">
+          <p class="eyebrow challenge-step" id="mission"></p>
+          <div class="quiz" id="quiz">
+            <h2 class="equation" id="question" tabindex="-1"></h2>
+            <p class="instruction" id="instruction"></p>
+            <div class="answers" id="answers" aria-label="Варианты ответа">
+              <button type="button" class="answer"><small aria-hidden="true">1</small><span></span></button>
+              <button type="button" class="answer"><small aria-hidden="true">2</small><span></span></button>
+              <button type="button" class="answer"><small aria-hidden="true">3</small><span></span></button>
+              <button type="button" class="answer"><small aria-hidden="true">4</small><span></span></button>
+            </div>
+            <button type="button" id="hintButton" class="hint-button" aria-expanded="false" aria-controls="hint" hidden>✧ Подсказка питомца</button>
+            <p id="hint" class="hint" hidden></p>
+          </div>
+          <div class="result" id="result" hidden>
+            <div class="result-icon" aria-hidden="true">✦</div>
+            <h2 id="resultTitle" tabindex="-1"></h2>
+            <p id="resultCopy"></p>
+            <div id="wardrobe" class="wardrobe" hidden>
+              <div id="petChoices" class="pet-choices" aria-label="Выбери питомца"></div>
+              <label class="cape-label">Плащ
+                <select id="cape">
+                  <option value="0">Сиреневый</option>
+                  <option value="1">Мятный</option>
+                  <option value="2">Розовый</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" id="continueButton" class="primary"></button>
+          </div>
+          <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Коснись ответа или нажми <kbd>1</kbd>–<kbd>4</kbd></span>
+      <span>Прогресс сохраняется в этом браузере.</span>
+    </footer>
+  </main>
+
+  <div class="modal" id="settings" hidden>
+    <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="settings-heading">
+        <h2 id="settingsTitle">Настройки звука</h2>
+        <button type="button" id="settingsClose" class="close-button" aria-label="Закрыть настройки">×</button>
+      </header>
+      <label class="setting-row">
+        <span>Фоновая музыка</span>
+        <input type="checkbox" id="musicOn" class="switch">
+      </label>
+      <label class="setting-row track-row">
+        <span>Мелодия</span>
+        <select id="track">
+          <option value="forest">Лесная сказка</option>
+          <option value="journey">Весёлый поход</option>
+          <option value="aurora">Ледяное сияние</option>
+        </select>
+      </label>
+      <label class="setting-row">
+        <span>Игровые звуки</span>
+        <input type="checkbox" id="effectsOn" class="switch">
+      </label>
+    </section>
+  </div>
+</body>
+</html>
