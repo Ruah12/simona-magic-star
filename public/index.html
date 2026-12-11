@@ -3,34 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf5ec">
-  <meta name="description" content="Решай примеры на умножение, проходи пять миров и зажги волшебную звезду.">
+  <meta name="theme-color" id="themeColor" content="#faf5ec">
+  <meta name="description" id="description" content="Решай примеры, открывай порталы и помоги зверятам зажечь звезду.">
   <title>Симона и волшебная звезда</title>
   <link rel="icon" type="image/png" href="assets/star.png">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="text.js"></script>
   <script defer src="audio.js"></script>
+  <script defer src="effects.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
   <main class="page" id="page">
     <header class="topbar">
-      <div class="brand"><span class="brand-star" aria-hidden="true">✦</span><span>Пять волшебных миров</span></div>
+      <div class="brand"><span class="brand-star" aria-hidden="true">✦</span><span data-text="brand">Пять волшебных миров</span></div>
       <div class="toolbar">
-        <button type="button" class="toolbar-button" id="settingsOpen" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span> Настройки</button>
+        <button type="button" class="toolbar-button" id="progressOpen" aria-haspopup="dialog"><span aria-hidden="true">▤</span><span data-text="progress">Прогресс</span></button>
+        <button type="button" class="toolbar-button" id="settingsOpen" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span><span data-text="settings">Настройки</span></button>
       </div>
     </header>
 
     <section aria-labelledby="title">
       <div class="intro">
         <div>
-          <p class="eyebrow">Таблица умножения · 1–10</p>
-          <h1 id="title">Симона и волшебная звезда</h1>
-          <p>Решай примеры, открывай порталы и помоги зверятам зажечь звезду.</p>
+          <p class="eyebrow" data-text="topic">Таблица умножения · 2–9</p>
+          <h1 id="title" data-text="title">Симона и волшебная звезда</h1>
+          <p data-text="intro">Решай примеры, открывай порталы и помоги зверятам зажечь звезду.</p>
         </div>
-        <span id="starBadge" class="star-badge" hidden><span aria-hidden="true">✦</span> Звезда с тобой</span>
+        <span id="starBadge" class="star-badge" hidden><span aria-hidden="true">✦</span><span data-text="starBadge">Звезда с тобой</span></span>
       </div>
 
-      <ol id="map" class="map" aria-label="Карта миров"></ol>
+      <ol id="map" class="map" aria-label="Карта миров" data-aria="map"></ol>
 
       <div class="game">
         <section class="scene" id="scene" aria-labelledby="sceneTitle">
@@ -42,34 +45,43 @@
           </div>
           <div id="hero" class="hero" aria-hidden="true">
             <div class="character">
-              <img id="heroArt" src="assets/characters/hero-purple.png" alt="">
+              <img id="heroArt" src="assets/characters/simona-ballerina-purple.png" alt="">
               <span id="heroStar" class="hero-star" hidden>✦</span>
             </div>
-            <img id="petArt" class="pet" alt="" hidden>
           </div>
+          <div id="omka" class="omka" aria-hidden="true">
+            <div class="omka-poses">
+              <img class="omka-stand" src="assets/characters/omka-standing.png" alt="">
+              <img class="omka-run" src="assets/characters/omka-running.png" alt="">
+              <img class="omka-sad" src="assets/characters/omka-sad.png" alt="">
+            </div>
+          </div>
+          <img id="petArt" class="pet" alt="" hidden>
           <div id="portal" class="portal" aria-hidden="true" hidden><span>✦</span></div>
+          <canvas id="answerEffects" class="answer-effects" aria-hidden="true" hidden></canvas>
+          <div id="omkaReply" class="omka-reply" aria-hidden="true" hidden></div>
           <div class="scene-heading">
             <p class="scene-order" id="sceneOrder">Мир 1 из 5</p>
             <h2 id="sceneTitle">Хомячьи норки</h2>
           </div>
           <div class="scene-footer">
             <div id="sceneProgress" class="scene-progress" role="img"></div>
-            <span class="companion" id="companion" hidden></span>
+            <span class="companion" id="companion"></span>
           </div>
         </section>
 
-        <section class="challenge" aria-label="Задание">
+        <section class="challenge" aria-label="Задание" data-aria="challenge">
           <p class="eyebrow challenge-step" id="mission"></p>
           <div class="quiz" id="quiz">
             <h2 class="equation" id="question" tabindex="-1"></h2>
             <p class="instruction" id="instruction"></p>
-            <div class="answers" id="answers" aria-label="Варианты ответа">
+            <div class="answers" id="answers" aria-label="Варианты ответа" data-aria="answers">
               <button type="button" class="answer"><small aria-hidden="true">1</small><span></span></button>
               <button type="button" class="answer"><small aria-hidden="true">2</small><span></span></button>
               <button type="button" class="answer"><small aria-hidden="true">3</small><span></span></button>
               <button type="button" class="answer"><small aria-hidden="true">4</small><span></span></button>
             </div>
-            <button type="button" id="hintButton" class="hint-button" aria-expanded="false" aria-controls="hint" hidden>✧ Подсказка питомца</button>
+            <button type="button" id="hintButton" class="hint-button" aria-expanded="false" aria-controls="hint" hidden><span aria-hidden="true">✧</span> <span data-text="hintButton">Подсказка питомца</span></button>
             <p id="hint" class="hint" hidden></p>
           </div>
           <div class="result" id="result" hidden>
@@ -77,16 +89,17 @@
             <h2 id="resultTitle" tabindex="-1"></h2>
             <p id="resultCopy"></p>
             <div id="wardrobe" class="wardrobe" hidden>
-              <div id="petChoices" class="pet-choices" aria-label="Выбери питомца"></div>
-              <label class="cape-label">Плащ
+              <div id="petChoices" class="pet-choices" aria-label="Выбери питомца" data-aria="pets"></div>
+              <label class="cape-label"><span data-text="cape">Плащ</span>
                 <select id="cape">
-                  <option value="0">Сиреневый</option>
-                  <option value="1">Мятный</option>
-                  <option value="2">Розовый</option>
+                  <option value="0" data-text="purple">Сиреневый</option>
+                  <option value="1" data-text="mint">Мятный</option>
+                  <option value="2" data-text="rose">Розовый</option>
                 </select>
               </label>
             </div>
             <button type="button" id="continueButton" class="primary"></button>
+            <button type="button" id="bonusButton" class="bonus-button" data-text="exploreBonus" hidden>Бонусные миры →</button>
           </div>
           <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
         </section>
@@ -94,33 +107,83 @@
     </section>
 
     <footer class="footer">
-      <span>Коснись ответа или нажми <kbd>1</kbd>–<kbd>4</kbd></span>
-      <span>Прогресс сохраняется в этом браузере.</span>
+      <span><span data-text="keyboard">Коснись ответа или нажми</span> <kbd>1</kbd>–<kbd>4</kbd></span>
+      <span data-text="stored">Прогресс и настройки сохраняются в этом браузере.</span>
     </footer>
   </main>
 
   <div class="modal" id="settings" hidden>
     <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <header class="settings-heading">
-        <h2 id="settingsTitle">Настройки звука</h2>
-        <button type="button" id="settingsClose" class="close-button" aria-label="Закрыть настройки">×</button>
+        <h2 id="settingsTitle" data-text="settings">Настройки</h2>
+        <button type="button" id="settingsClose" class="close-button" aria-label="Закрыть настройки" data-aria="closeSettings">×</button>
       </header>
+      <div class="appearance">
+        <label><span data-text="language">Язык</span>
+          <select id="language">
+            <option value="ru" lang="ru">Русский</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
+        <label><span data-text="theme">Оформление</span>
+          <select id="theme">
+            <option value="light" data-text="light">Светлое</option>
+            <option value="dark" data-text="dark">Тёмное</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="avatar-options">
+        <legend data-text="avatar">Образ Симоны</legend>
+        <div class="avatars" id="avatars"></div>
+      </fieldset>
+      <fieldset class="avatar-options dog-options">
+        <legend data-text="dogLook">Образ Омки</legend>
+        <div class="avatars" id="dogLooks"></div>
+      </fieldset>
       <label class="setting-row">
-        <span>Фоновая музыка</span>
+        <span data-text="music">Фоновая музыка</span>
         <input type="checkbox" id="musicOn" class="switch">
       </label>
       <label class="setting-row track-row">
-        <span>Мелодия</span>
-        <select id="track">
-          <option value="forest">Лесная сказка</option>
-          <option value="journey">Весёлый поход</option>
-          <option value="aurora">Ледяное сияние</option>
-        </select>
+        <span data-text="track">Мелодия</span>
+        <select id="track"></select>
       </label>
+      <div class="setting-slider">
+        <label for="musicVolume" data-text="musicVolume">Громкость музыки</label>
+        <input type="range" id="musicVolume" min="0" max="100" value="65">
+        <output id="musicValue" for="musicVolume"></output>
+      </div>
       <label class="setting-row">
-        <span>Игровые звуки</span>
+        <span data-text="sounds">Игровые звуки</span>
         <input type="checkbox" id="effectsOn" class="switch">
       </label>
+      <div class="setting-slider">
+        <label for="effectsVolume" data-text="effectsVolume">Громкость эффектов</label>
+        <input type="range" id="effectsVolume" min="0" max="100" value="72">
+        <output id="effectsValue" for="effectsVolume"></output>
+      </div>
+      <div class="setting-slider">
+        <label for="visualIntensity" data-text="intensity">Сила анимации</label>
+        <input type="range" id="visualIntensity" min="0" max="100" value="65">
+        <output id="intensityValue" for="visualIntensity"></output>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="progress" hidden>
+    <section class="settings-card progress-card" role="dialog" aria-modal="true" aria-labelledby="progressTitle">
+      <header class="settings-heading">
+        <h2 id="progressTitle" data-text="progress">Прогресс</h2>
+        <button type="button" id="progressClose" class="close-button" aria-label="Закрыть прогресс" data-aria="closeProgress">×</button>
+      </header>
+      <dl class="progress-totals">
+        <div><dt data-text="attempts">Ответов</dt><dd id="attemptTotal">0</dd></div>
+        <div><dt data-text="correct">Верных</dt><dd id="correctTotal">0</dd></div>
+        <div><dt data-text="journeys">Путешествий</dt><dd id="journeyTotal">0</dd></div>
+      </dl>
+      <p class="progress-label" data-text="best">Лучший результат в каждом мире</p>
+      <ol id="worldBest" class="world-best"></ol>
+      <p class="progress-note" data-text="stored">Прогресс и настройки сохраняются в этом браузере.</p>
     </section>
   </div>
 </body>
