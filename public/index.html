@@ -1,39 +1,37 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" id="themeColor" content="#faf5ec">
-  <meta name="description" id="description" content="Решай примеры, открывай порталы и помоги зверятам зажечь звезду.">
-  <title>Симона и волшебная звезда</title>
+  <meta name="theme-color" id="themeColor" content="#182525">
+  <meta name="description" id="description" content="Solve puzzles, open portals, and help the animals light up the star.">
+  <title>Simona and the Magic Star</title>
   <link rel="icon" type="image/png" href="assets/star.png">
   <link rel="stylesheet" href="styles.css">
   <script defer src="text.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="effects.js"></script>
+  <script defer src="sand.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
   <main class="page" id="page">
     <header class="topbar">
-      <div class="brand"><span class="brand-star" aria-hidden="true">✦</span><span data-text="brand">Пять волшебных миров</span></div>
+      <h1 id="title" class="brand" aria-label="Simona and the Magic Star" data-aria="title"><span class="brand-star" aria-hidden="true">✦</span><span class="full-title" data-text="title">Simona and the Magic Star</span><span class="short-title" data-text="shortTitle" aria-hidden="true">Magic Star</span></h1>
       <div class="toolbar">
-        <button type="button" class="toolbar-button" id="progressOpen" aria-haspopup="dialog"><span aria-hidden="true">▤</span><span data-text="progress">Прогресс</span></button>
-        <button type="button" class="toolbar-button" id="settingsOpen" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span><span data-text="settings">Настройки</span></button>
+        <button type="button" class="toolbar-button language-button" id="languageSwitch" aria-label="Switch language to Russian"><span id="languageCode" aria-hidden="true">EN</span><span class="language-arrow" aria-hidden="true">↔</span></button>
+        <button type="button" class="toolbar-button" id="themeSwitch" aria-label="Switch to light theme" aria-pressed="true"><span class="toolbar-icon" id="themeIcon" aria-hidden="true">☾</span><span class="toolbar-label" id="themeLabel">Dark</span></button>
+        <button type="button" class="toolbar-button" id="musicSwitch" aria-label="Play music" aria-pressed="false"><span class="toolbar-icon music-icon" aria-hidden="true">♫</span><span class="toolbar-label" data-text="musicShort">Music</span></button>
+        <button type="button" class="toolbar-button" id="progressOpen" aria-haspopup="dialog" aria-label="Progress" data-aria="progress"><span class="toolbar-icon" aria-hidden="true">▤</span><span class="toolbar-label" data-text="progress">Progress</span></button>
+        <button type="button" class="toolbar-button" id="settingsOpen" aria-haspopup="dialog" aria-label="Settings" data-aria="settings"><span class="toolbar-icon" aria-hidden="true">⚙︎</span><span class="toolbar-label" data-text="settings">Settings</span></button>
       </div>
     </header>
 
-    <section aria-labelledby="title">
-      <div class="intro">
-        <div>
-          <p class="eyebrow" data-text="topic">Таблица умножения · 2–9</p>
-          <h1 id="title" data-text="title">Симона и волшебная звезда</h1>
-          <p data-text="intro">Решай примеры, открывай порталы и помоги зверятам зажечь звезду.</p>
-        </div>
-        <span id="starBadge" class="star-badge" hidden><span aria-hidden="true">✦</span><span data-text="starBadge">Звезда с тобой</span></span>
+    <section class="adventure" id="adventure" aria-labelledby="title">
+      <div class="journey-status">
+        <ol id="map" class="map" aria-label="World map" data-aria="map"></ol>
+        <div class="completion"><button type="button" id="starBadge" class="star-badge" data-aria="sandOpen" aria-label="Sort sand" hidden>✦</button><span id="journeyPercent" class="percent" role="status">0%</span></div>
       </div>
-
-      <ol id="map" class="map" aria-label="Карта миров" data-aria="map"></ol>
 
       <div class="game">
         <section class="scene" id="scene" aria-labelledby="sceneTitle">
@@ -45,7 +43,9 @@
           </div>
           <div id="hero" class="hero" aria-hidden="true">
             <div class="character">
-              <img id="heroArt" src="assets/characters/simona-ballerina-purple.png" alt="">
+              <img class="hero-idle" id="heroArt" src="assets/characters/simona-ballerina-purple.png" alt="">
+              <img class="hero-joy" id="heroJoy" alt="">
+              <img class="hero-worry" id="heroWorry" alt="">
               <span id="heroStar" class="hero-star" hidden>✦</span>
             </div>
           </div>
@@ -54,6 +54,8 @@
               <img class="omka-stand" src="assets/characters/omka-standing.png" alt="">
               <img class="omka-run" src="assets/characters/omka-running.png" alt="">
               <img class="omka-sad" src="assets/characters/omka-sad.png" alt="">
+              <span class="omka-mouth"></span>
+              <span class="omka-tear"></span><span class="omka-tear second"></span>
             </div>
           </div>
           <img id="petArt" class="pet" alt="" hidden>
@@ -61,8 +63,8 @@
           <canvas id="answerEffects" class="answer-effects" aria-hidden="true" hidden></canvas>
           <div id="omkaReply" class="omka-reply" aria-hidden="true" hidden></div>
           <div class="scene-heading">
-            <p class="scene-order" id="sceneOrder">Мир 1 из 5</p>
-            <h2 id="sceneTitle">Хомячьи норки</h2>
+            <p class="scene-order" id="sceneOrder">World 1 of 5</p>
+            <h2 id="sceneTitle">Hamster Burrows</h2>
           </div>
           <div class="scene-footer">
             <div id="sceneProgress" class="scene-progress" role="img"></div>
@@ -70,24 +72,25 @@
           </div>
         </section>
 
-        <section class="challenge" aria-label="Задание" data-aria="challenge">
-          <p class="eyebrow challenge-step" id="mission"></p>
+        <section class="challenge" aria-label="Challenge" data-aria="challenge">
           <div class="quiz" id="quiz">
-            <h2 class="equation" id="question" tabindex="-1"></h2>
-            <p class="instruction" id="instruction"></p>
-            <div class="answers" id="answers" aria-label="Варианты ответа" data-aria="answers">
+            <div class="quiz-copy">
+              <p class="eyebrow challenge-step" id="mission"></p>
+              <h2 class="equation" id="question" tabindex="-1" aria-describedby="instruction"></h2>
+              <p class="visually-hidden" id="instruction"></p>
+            </div>
+            <div class="answers" id="answers" aria-label="Answer choices" data-aria="answers">
               <button type="button" class="answer"><small aria-hidden="true">1</small><span></span></button>
               <button type="button" class="answer"><small aria-hidden="true">2</small><span></span></button>
               <button type="button" class="answer"><small aria-hidden="true">3</small><span></span></button>
               <button type="button" class="answer"><small aria-hidden="true">4</small><span></span></button>
             </div>
-            <button type="button" id="hintButton" class="hint-button" aria-expanded="false" aria-controls="hint" hidden><span aria-hidden="true">✧</span> <span data-text="hintButton">Подсказка питомца</span></button>
-            <p id="hint" class="hint" hidden></p>
           </div>
           <div class="result" id="result" hidden>
-            <div class="result-icon" aria-hidden="true">✦</div>
-            <h2 id="resultTitle" tabindex="-1"></h2>
-            <p id="resultCopy"></p>
+            <div class="result-copy">
+              <h2 id="resultTitle" tabindex="-1"></h2>
+              <p id="resultCopy"></p>
+            </div>
             <div id="wardrobe" class="wardrobe" hidden>
               <div id="petChoices" class="pet-choices" aria-label="Выбери питомца" data-aria="pets"></div>
               <label class="cape-label"><span data-text="cape">Плащ</span>
@@ -98,18 +101,45 @@
                 </select>
               </label>
             </div>
-            <button type="button" id="continueButton" class="primary"></button>
-            <button type="button" id="bonusButton" class="bonus-button" data-text="exploreBonus" hidden>Бонусные миры →</button>
+            <div class="result-actions">
+              <button type="button" id="continueButton" class="primary"></button>
+              <button type="button" id="sandOpen" class="bonus-button" data-text="sandOpen" hidden>Sort sand →</button>
+              <button type="button" id="bonusButton" class="bonus-button" data-text="exploreBonus" hidden>Bonus worlds →</button>
+            </div>
           </div>
-          <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+          <p id="feedback" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+          <p id="hint" class="hint" hidden></p>
         </section>
       </div>
     </section>
 
-    <footer class="footer">
-      <span><span data-text="keyboard">Коснись ответа или нажми</span> <kbd>1</kbd>–<kbd>4</kbd></span>
-      <span data-text="stored">Прогресс и настройки сохраняются в этом браузере.</span>
-    </footer>
+    <section id="sandGame" class="adventure" aria-labelledby="sandTitle" hidden>
+      <div class="journey-status sand-status">
+        <button type="button" id="sandExit" class="toolbar-button small-button" data-text="sandBack">← Worlds</button>
+        <span id="sandRound" class="sand-round"></span>
+        <button type="button" id="sandReset" class="toolbar-button small-button" data-text="sandReset">Reset</button>
+        <span id="sandPercent" class="percent" role="status">0%</span>
+      </div>
+      <div class="game">
+        <section id="sandScene" class="scene sand-scene" aria-labelledby="sandTitle">
+          <img class="scenery" id="sandScenery" alt="">
+          <div class="scene-shade"></div>
+          <div class="scene-heading"><h2 id="sandTitle" data-text="sandTitle">Sand Studio</h2></div>
+          <div id="flasks" class="flasks" role="group" data-aria="sandTitle" aria-label="Sand Studio"></div>
+          <div id="sandStream" class="sand-stream" aria-hidden="true"></div>
+        </section>
+        <section class="challenge sand-dock" aria-labelledby="sandTitle">
+          <div class="quiz" id="sandQuiz">
+            <div class="quiz-copy">
+              <p id="sandMessage" class="instruction" aria-live="polite"></p>
+              <h2 id="sandQuestion" class="equation" tabindex="-1" hidden></h2>
+            </div>
+            <div class="answers" id="sandAnswers" aria-label="Answer choices" data-aria="answers" hidden></div>
+            <button type="button" id="sandNext" class="primary" hidden></button>
+          </div>
+        </section>
+      </div>
+    </section>
   </main>
 
   <div class="modal" id="settings" hidden>
@@ -118,20 +148,6 @@
         <h2 id="settingsTitle" data-text="settings">Настройки</h2>
         <button type="button" id="settingsClose" class="close-button" aria-label="Закрыть настройки" data-aria="closeSettings">×</button>
       </header>
-      <div class="appearance">
-        <label><span data-text="language">Язык</span>
-          <select id="language">
-            <option value="ru" lang="ru">Русский</option>
-            <option value="en" lang="en">English</option>
-          </select>
-        </label>
-        <label><span data-text="theme">Оформление</span>
-          <select id="theme">
-            <option value="light" data-text="light">Светлое</option>
-            <option value="dark" data-text="dark">Тёмное</option>
-          </select>
-        </label>
-      </div>
       <fieldset class="avatar-options">
         <legend data-text="avatar">Образ Симоны</legend>
         <div class="avatars" id="avatars"></div>

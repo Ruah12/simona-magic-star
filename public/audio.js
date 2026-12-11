@@ -3,7 +3,8 @@
 
   var storageKey = 'simona-audio-v1';
   var tracks = ['music-box', 'forest', 'journey', 'aurora', 'moon-garden', 'fireflies', 'cloud-castle'];
-  var settings = { music: true, effects: true, track: tracks[0], musicVolume: 65, effectsVolume: 72 };
+  var defaultVolume = 65;
+  var settings = { music: true, effects: true, track: 'fireflies', musicVolume: defaultVolume, effectsVolume: 72 };
   var music = new Audio();
   var context, musicBus, effectsBus, selectedTrack;
   var interacted = false;
@@ -87,13 +88,33 @@
     syncMusic();
   }
 
-  function setPreferences(next) {
-    Object.keys(settings).forEach(function (key) { settings[key] = next[key]; });
+  function applyPreferences() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(settings));
     } catch (error) {}
     updateLevels();
     unlock();
+  }
+
+  function setPreferences(next) {
+    Object.keys(settings).forEach(function (key) { settings[key] = next[key]; });
+    applyPreferences();
+  }
+
+  function musicPlaying() {
+    return settings.music && settings.musicVolume > 0 && !music.paused;
+  }
+
+  function toggleMusic() {
+    settings.music = !musicPlaying();
+    if (settings.music && settings.musicVolume === 0) settings.musicVolume = defaultVolume;
+    applyPreferences();
+  }
+
+  function onMusicChange(listener) {
+    ['play', 'playing', 'pause', 'error', 'emptied'].forEach(function (event) {
+      music.addEventListener(event, listener);
+    });
   }
 
   function playCue(name) {
@@ -138,6 +159,9 @@
     preferences: settings,
     tracks: tracks,
     setPreferences: setPreferences,
+    musicPlaying: musicPlaying,
+    toggleMusic: toggleMusic,
+    onMusicChange: onMusicChange,
     unlock: unlock,
     playCue: playCue
   };
