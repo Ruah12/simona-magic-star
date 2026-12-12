@@ -40,10 +40,28 @@
   }
 
   function atlas(name, cape) {
-    var result = { name: name, cape: cape, image: null };
-    var image = new Image();
-    image.onload = function () { result.image = cape ? recolorCape(image, cape) : image; };
-    image.src = 'assets/characters/' + name + '.webp';
+    var result = { name: name, cape: cape, image: null, settled: false };
+    var source = 'assets/characters/' + name;
+    result.ready = new Promise(function (resolve) {
+      var image = new Image();
+      var fallback = false;
+      image.onload = function () {
+        try { result.image = cape ? recolorCape(image, cape) : image; }
+        catch (error) { result.image = image; }
+        result.settled = true;
+        resolve();
+      };
+      image.onerror = function () {
+        if (!fallback) {
+          fallback = true;
+          image.src = source + '.png';
+        } else {
+          result.settled = true;
+          resolve();
+        }
+      };
+      image.src = source + '.webp';
+    });
     return result;
   }
 
@@ -56,15 +74,15 @@
     ctx.drawImage(track.image, (pose % 4) * width, Math.floor(pose / 4) * height, width, height, 0, 0, width, height);
   }
 
-  window.createCharacterMotion = function (hero, dog, bowl) {
+  window.createCharacterMotion = function (hero, dog, bowl, reduceMotion) {
     var heroCanvas = hero.querySelector('canvas');
     var dogCanvas = dog.querySelector('canvas');
     var bite = bowl.querySelector('.bowl-bite');
     var character = heroCanvas.parentElement;
     var heroContext = heroCanvas.getContext('2d');
     var dogContext = dogCanvas.getContext('2d');
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var heroAtlas, dogAtlas, motion, frame;
+    var heroAtlas, dogAtlas, motion, frame, waiting;
+    var answerNumber = 0;
 
     function setLook(avatar, cape, look) {
       var heroName = 'simona-' + avatar + '-motion';
@@ -80,7 +98,9 @@
     }
 
     function reset() {
+      answerNumber++;
       window.cancelAnimationFrame(frame);
+      window.clearTimeout(waiting);
       motion = null;
       hero.removeAttribute('data-drawn-motion');
       dog.removeAttribute('data-drawn-motion');
@@ -141,10 +161,9 @@
       if (motion.hero || motion.dog) frame = window.requestAnimationFrame(tick);
     }
 
-    function play(walk, height) {
-      if (reducedMotion.matches) return;
-      var heroImage = heroContext && heroAtlas && heroAtlas.image;
-      var dogImage = dogContext && dogAtlas && dogAtlas.image;
+    function start(walk, height, heroImage, dogImage) {
+      if (!heroImage) hero.removeAttribute('data-drawn-motion');
+      if (!dogImage) dog.removeAttribute('data-drawn-motion');
       if (!heroImage && !dogImage) return;
 
       motion = {
@@ -163,6 +182,30 @@
         dogCanvas.hidden = false;
       }
       frame = window.requestAnimationFrame(tick);
+    }
+
+    function play(walk, height) {
+      if (reduceMotion()) return;
+      var girl = heroContext && heroAtlas;
+      var puppy = dogContext && dogAtlas;
+      if ((!girl || girl.settled) && (!puppy || puppy.settled)) {
+        start(walk, height, girl && girl.image, puppy && puppy.image);
+        return;
+      }
+
+      var current = answerNumber;
+      var began = performance.now();
+      var started = false;
+      if (girl) hero.setAttribute('data-drawn-motion', 'loading');
+      if (puppy) dog.setAttribute('data-drawn-motion', 'loading');
+      function onReady() {
+        if (started || answerNumber !== current || reduceMotion()) return;
+        started = true;
+        window.clearTimeout(waiting);
+        start(walk && performance.now() - began < 150, height, girl && girl.image, puppy && puppy.image);
+      }
+      waiting = window.setTimeout(onReady, 1500);
+      Promise.all([girl && girl.ready, puppy && puppy.ready]).then(onReady);
     }
 
     return { setLook: setLook, play: play, reset: reset };

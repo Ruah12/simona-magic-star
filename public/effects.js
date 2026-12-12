@@ -6,14 +6,13 @@
   var patterns = ['rainbow', 'stars', 'fireworks'];
   var rainbowGrowth = 1.28;
 
-  window.createCelebration = function (canvas) {
+  window.createCelebration = function (canvas, reduceMotion) {
     var ctx = canvas.getContext('2d');
     var frame, width, height, scale, strength, kind;
     var elapsed, lastFrame, lastDraw, nextWave, heroX, heroHead;
     var arches, sparks, launches;
     var remaining = [];
     var lastPattern;
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function clear() {
       window.cancelAnimationFrame(frame);
@@ -244,7 +243,7 @@
       if (kind === 'rainbow') makeRainbow();
       else wave(0);
 
-      if (reducedMotion.matches) {
+      if (reduceMotion()) {
         draw(kind === 'rainbow' ? 1.61 : 1.05);
       } else {
         elapsed = 0;

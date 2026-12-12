@@ -7,17 +7,17 @@
   <meta name="description" id="description" content="Solve puzzles, open portals, and help the animals light up the star.">
   <title>Simona and the Magic Star</title>
   <link rel="icon" type="image/png" href="assets/star.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261212.2">
   <link rel="preload" as="image" href="assets/characters/simona-ballerina-motion.webp">
   <link rel="preload" as="image" href="assets/characters/omka-eating.webp">
-  <script defer src="text.js"></script>
-  <script defer src="audio.js"></script>
-  <script defer src="effects.js"></script>
-  <script defer src="character-motion.js"></script>
-  <script defer src="sand.js"></script>
-  <script defer src="suggestions.js"></script>
-  <script defer src="progress.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="text.js?v=20261212.2"></script>
+  <script defer src="audio.js?v=20261212.2"></script>
+  <script defer src="effects.js?v=20261212.2"></script>
+  <script defer src="character-motion.js?v=20261212.2"></script>
+  <script defer src="sand.js?v=20261212.2"></script>
+  <script defer src="suggestions.js?v=20261212.2"></script>
+  <script defer src="progress.js?v=20261212.2"></script>
+  <script defer src="game.js?v=20261212.2"></script>
 </head>
 <body>
   <main class="page" id="page">
@@ -200,6 +200,13 @@
         <input type="range" id="visualIntensity" min="0" max="100" value="65">
         <output id="intensityValue" for="visualIntensity"></output>
       </div>
+      <label class="setting-row">
+        <span data-text="motionMode">Animation</span>
+        <select id="motionMode">
+          <option value="system" data-text="motionSystem">Follow device settings</option>
+          <option value="full" data-text="motionFull">Always animate</option>
+        </select>
+      </label>
       <details id="suggestions" class="suggestions">
         <summary data-text="suggestionTitle">Suggest an improvement</summary>
         <form id="suggestionForm">
@@ -218,6 +225,7 @@
           <p id="suggestionPublic" class="suggestion-status" data-text="suggestionPublic">Your suggestion will appear in a public GitHub issue.</p>
           <button type="submit" id="suggestionSubmit" class="bonus-button" data-text="suggestionSubmit" disabled>Send suggestion</button>
           <p id="suggestionStatus" class="suggestion-status" role="status" aria-live="polite"></p>
+          <button type="button" id="suggestionKeyboard" class="toolbar-button" data-text="suggestionKeyboard" hidden>Keyboard dictation</button>
           <a id="suggestionTickets" class="suggestion-status" href="https://github.com/Ruah12/simona-magic-star/issues" target="_blank" rel="noopener noreferrer" data-text="suggestionTickets" hidden>View GitHub issues ↗</a>
         </form>
       </details>

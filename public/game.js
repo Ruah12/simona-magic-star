@@ -30,7 +30,7 @@
     level: 0, count: 0, phase: 'quiz', star: false, pet: -1, outfit: 0, mode: 'adventure', sand: null, bowlFood: 0,
     stats: { attempts: 0, correct: 0, journeys: 0, best: worlds.map(function () { return 0; }) }
   };
-  var ui = { language: 'en', theme: 'dark', avatar: 'ballerina', dogLook: 'plain', intensity: 65 };
+  var ui = { language: 'en', theme: 'dark', avatar: 'ballerina', dogLook: 'plain', intensity: 65, motion: 'system' };
 
   function el(id) { return document.getElementById(id); }
   function each(nodes, fn) { Array.prototype.forEach.call(nodes, fn); }
@@ -63,6 +63,7 @@
       if (avatars.indexOf(savedSettings.avatar) >= 0) ui.avatar = savedSettings.avatar;
       if (dogLooks.indexOf(savedSettings.dogLook) >= 0) ui.dogLook = savedSettings.dogLook;
       ui.intensity = Math.min(100, count(savedSettings.intensity, ui.intensity));
+      if (savedSettings.motion === 'full') ui.motion = 'full';
     }
 
     if (!stored || !Number.isInteger(stored.level) || !worlds[stored.level]) return;
@@ -93,20 +94,29 @@
   }
 
   restore(await progressStore.load());
+  var launchUrl = new URL(window.location.href);
+  if (launchUrl.searchParams.get('motion') === 'full') {
+    ui.motion = 'full';
+    write(settingsKey, ui);
+    launchUrl.searchParams.delete('motion');
+    try { history.replaceState(history.state, '', launchUrl.href); } catch (error) {}
+  }
   var selectedPet = save.pet >= 0 ? save.pet : 0;
   var question, lastAnswer, activeDialog, dialogOpener;
   var sceneLevel = -1;
   var mapItems = [], markers = [], segments = [], petButtons = [];
   var answers = el('answers').querySelectorAll('button');
   var audio = window.gameAudio;
-  var celebration = window.createCelebration(el('answerEffects'));
-  var characterMotion = window.createCharacterMotion(el('hero'), el('omka'), el('foodBowl'));
+  var systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var celebration = window.createCelebration(el('answerEffects'), reduceMotion);
+  var characterMotion = window.createCharacterMotion(el('hero'), el('omka'), el('foodBowl'), reduceMotion);
   var settings = el('settings');
   var progress = el('progress');
   var musicOn = el('musicOn');
   var effectsOn = el('effectsOn');
   var track = el('track');
   var motionStrength = el('visualIntensity');
+  var motionMode = el('motionMode');
   var suggestions = window.setupSuggestions(copy, function () { return ui.language; });
   var portraitLayout = window.matchMedia('(orientation: portrait)');
   var balancePuzzles = [];
@@ -603,6 +613,15 @@
     renderHeader();
   }
 
+  function reduceMotion() { return ui.motion === 'system' && systemMotion.matches; }
+
+  function applyMotion() {
+    var reduce = reduceMotion();
+    document.documentElement.setAttribute('data-motion', reduce ? 'reduced' : 'full');
+    if (reduce) characterMotion.reset();
+    celebration.resize();
+  }
+
   function applyLanguage() {
     document.documentElement.lang = ui.language;
     document.title = copy('title');
@@ -657,6 +676,7 @@
     el('musicVolume').value = preferences.musicVolume;
     el('effectsVolume').value = preferences.effectsVolume;
     motionStrength.value = ui.intensity;
+    motionMode.value = ui.motion;
     showRange(el('musicVolume'), 'musicValue');
     showRange(el('effectsVolume'), 'effectsValue');
     showRange(motionStrength, 'intensityValue');
@@ -785,6 +805,13 @@
     showRange(motionStrength, 'intensityValue');
     write(settingsKey, ui);
   });
+  motionMode.addEventListener('change', function () {
+    ui.motion = motionMode.value;
+    write(settingsKey, ui);
+    applyMotion();
+  });
+  if (systemMotion.addEventListener) systemMotion.addEventListener('change', applyMotion);
+  else systemMotion.addListener(applyMotion);
 
   el('settingsOpen').addEventListener('click', showSettings);
   el('progressOpen').addEventListener('click', showProgress);
@@ -847,6 +874,7 @@
     el('bowlTreats').appendChild(document.createElement('i'));
   }
   newQuestion();
+  applyMotion();
   applyTheme();
   applyLanguage();
   render(false);
