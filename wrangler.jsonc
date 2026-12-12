@@ -8,10 +8,17 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "SUGGESTIONS", "class_name": "SuggestionQueue" }]
+    "bindings": [
+      { "name": "SUGGESTIONS", "class_name": "SuggestionQueue" },
+      { "name": "PLAYER_SAVES", "class_name": "PlayerSaves" }
+    ]
   },
-  "migrations": [{ "tag": "suggestions-v1", "new_sqlite_classes": ["SuggestionQueue"] }],
+  "migrations": [
+    { "tag": "suggestions-v1", "new_sqlite_classes": ["SuggestionQueue"] },
+    { "tag": "progress-v1", "new_sqlite_classes": ["PlayerSaves"] }
+  ],
   "ratelimits": [
-    { "name": "SUGGESTION_RATE", "namespace_id": "1492847122", "simple": { "limit": 3, "period": 60 } }
+    { "name": "SUGGESTION_RATE", "namespace_id": "1492847122", "simple": { "limit": 3, "period": 60 } },
+    { "name": "PROGRESS_RATE", "namespace_id": "1492847123", "simple": { "limit": 240, "period": 60 } }
   ]
 }

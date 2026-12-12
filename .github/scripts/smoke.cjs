@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 
 async function run() {
   const url = new URL(process.env.SIMONA_TEST_URL || 'http://127.0.0.1:4173/');
+  const local = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
   const browser = await chromium.launch({ executablePath: process.env.SIMONA_CHROMIUM });
   try {
     const page = await browser.newPage();
@@ -12,7 +13,10 @@ async function run() {
     });
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => {
-      if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+      const status = response.status();
+      if (status < 400) return;
+      if (local && [404, 405, 501].includes(status) && new URL(response.url()).pathname === '/api/progress') return;
+      errors.push(status + ' ' + response.url());
     });
     await page.goto(url.href);
     const question = page.locator('#question');

@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   'use strict';
 
   var worlds = [
@@ -17,7 +17,7 @@
   var capes = ['purple', 'mint', 'rose'];
   var avatars = ['ballerina', 'gymnast', 'explorer'];
   var dogLooks = ['plain', 'stars', 'moon'];
-  var progressKey = 'simona-star-v1';
+  var progressStore = window.createGameProgress();
   var settingsKey = 'simona-ui-v1';
   var save = {
     level: 0, count: 0, phase: 'quiz', star: false, pet: -1, outfit: 0, mode: 'adventure', sand: null, bowlFood: 0,
@@ -48,7 +48,7 @@
   }
   function atFinish() { return save.phase === 'finish' || save.phase === 'bonus-finish'; }
 
-  function restore() {
+  function restore(stored) {
     var savedSettings = read(settingsKey);
     if (savedSettings) {
       if (savedSettings.language === 'ru' || savedSettings.language === 'en') ui.language = savedSettings.language;
@@ -58,7 +58,6 @@
       ui.intensity = Math.min(100, count(savedSettings.intensity, ui.intensity));
     }
 
-    var stored = read(progressKey);
     if (!stored || !Number.isInteger(stored.level) || !worlds[stored.level]) return;
     save.level = stored.level;
     save.count = Math.min(levelLength(save.level), count(stored.count, 0));
@@ -86,7 +85,7 @@
     });
   }
 
-  restore();
+  restore(await progressStore.load());
   var selectedPet = save.pet >= 0 ? save.pet : 0;
   var question, lastAnswer, activeDialog, dialogOpener, sandEntry;
   var sceneLevel = -1;
@@ -448,7 +447,7 @@
     }
     audio.playCue(cue);
     if (save.phase === 'quiz') newQuestion();
-    write(progressKey, save);
+    progressStore.write(save);
     render(true);
     playCelebration(correct);
     if (save.phase !== 'quiz') {
@@ -473,7 +472,7 @@
     save.count = 0;
     lastAnswer = null;
     newQuestion();
-    write(progressKey, save);
+    progressStore.write(save);
     render(false);
     el('question').focus();
   }
@@ -484,7 +483,7 @@
     cape.addEventListener('change', function () {
       save.outfit = Number(cape.value);
       previewCharacters();
-      write(progressKey, save);
+      progressStore.write(save);
     });
     pets.forEach(function (pet, index) {
       var button = document.createElement('button');
@@ -673,7 +672,7 @@
       audio.playCue(correct ? (done ? 'finish' : 'correct') : 'retry');
       save.sand = state;
       countAnswer(correct);
-      write(progressKey, save);
+      progressStore.write(save);
       lastAnswer = { correct: correct, equation: equation(problem, true), problem: problem };
       moveCharacters(true);
       renderFeedback();
@@ -685,7 +684,7 @@
       celebration.clear();
       moveCharacters(false);
       renderFeedback();
-      write(progressKey, save);
+      progressStore.write(save);
     }
   });
 
@@ -698,7 +697,7 @@
     setImage(el('sandScenery'), 'assets/worlds/sand.jpg');
     showMode();
     save.sand = sandGame.start(save.sand);
-    write(progressKey, save);
+    progressStore.write(save);
     previewCharacters();
     moveCharacters(false);
     renderFeedback();
@@ -709,7 +708,7 @@
     save.mode = 'adventure';
     lastAnswer = null;
     showMode();
-    write(progressKey, save);
+    progressStore.write(save);
     render(false);
     el(save.phase === 'quiz' ? 'question' : 'resultTitle').focus();
   }

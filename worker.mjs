@@ -1,7 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
+export { PlayerSaves } from './player-saves.mjs';
 
 const suggestionsPath = '/api/suggestions';
 const queuePath = `${suggestionsPath}/pending`;
+const progressPath = '/api/progress';
 const requestId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const githubIssuer = 'https://token.actions.githubusercontent.com';
 const githubAudience = 'https://simona-magic-star.ruahji.workers.dev/api/suggestions/pending';
@@ -33,6 +35,31 @@ async function readJson(request) {
   } catch {
     return null;
   }
+}
+
+async function syncProgress(request, env, origin) {
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  if (request.headers.get('Origin') !== origin) return json({ error: 'forbidden' }, 403);
+  const input = await readJson(request);
+  if (typeof input?.opening !== 'boolean' || typeof input.visit !== 'string' || !/^[a-f0-9]{32}$/.test(input.visit)) {
+    return json({ error: 'invalid save' }, 400);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP');
+  const { success } = await env.PROGRESS_RATE.limit({ key: ip || 'local' });
+  if (!success) return json({ error: 'rate limit' }, 429);
+
+  const secure = origin.startsWith('https://');
+  const name = secure ? '__Host-simona-player' : 'simona-player';
+  const cookies = (request.headers.get('Cookie') || '').split(';').map(cookie => cookie.trim());
+  const value = cookies.find(cookie => cookie.startsWith(`${name}=`))?.slice(name.length + 1);
+  const cookie = /^[A-Za-z0-9_-]{43}$/.test(value || '') ? value : null;
+  const { id, progress } = await env.PLAYER_SAVES.getByName('game-progress').sync(cookie, input.visit, ip, input.progress, input.opening);
+  const response = json({ progress });
+  if (input.opening || cookie !== id) {
+    response.headers.set('Set-Cookie', `${name}=${id}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
+  }
+  return response;
 }
 
 function unbase64(part) {
@@ -100,6 +127,7 @@ export class SuggestionQueue extends DurableObject {
 export default {
   async fetch(request, env) {
     const { origin, pathname } = new URL(request.url);
+    if (pathname === progressPath) return syncProgress(request, env, origin);
     if (pathname !== suggestionsPath && pathname !== queuePath) return env.ASSETS.fetch(request);
     const queue = env.SUGGESTIONS.getByName('game-suggestions');
 
