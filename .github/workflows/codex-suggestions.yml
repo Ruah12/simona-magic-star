@@ -78,6 +78,11 @@ jobs:
         with:
           ref: ${{ needs.implement.outputs.base || 'main' }}
           persist-credentials: false
+      - name: Check that Codex credentials are configured
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CODEX_CONFIGURED: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: printf 'Codex credentials configured: %s\n' "$CODEX_CONFIGURED" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -107,7 +112,7 @@ jobs:
 
   publish:
     needs: [implement, verify]
-    if: needs.implement.outputs.changed == 'true'
+    if: needs.verify.result == 'success' && needs.implement.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
