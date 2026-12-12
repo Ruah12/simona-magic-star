@@ -113,7 +113,8 @@
     }
   }
 
-  function createQuestion(mode, minimum, previous) {
+  function createQuestion(multiplicationMode, minimum, previous) {
+    var mode = save.stats.attempts % 2 === 0 ? multiplicationMode : 'division';
     var first, second, otherFactor, correct, key;
     do {
       if (mode === 'balance') {
@@ -125,7 +126,7 @@
       } else {
         first = random(minimum, 9);
         second = random(minimum, 9);
-        correct = mode === 'factor' ? second : first * second;
+        correct = mode === 'product' ? first * second : second;
       }
       key = mode === 'product' ? [mode, Math.min(first, second), Math.max(first, second)].join('-') :
         [mode, first, second, otherFactor].join('-');
@@ -156,6 +157,7 @@
 
   function equation(problem, solved) {
     var result = solved ? problem.correct : '?';
+    if (problem.mode === 'division') return problem.product + ' ÷ ' + problem.a + ' = ' + result;
     var pair = problem.a + ' × ' + problem.b;
     if (problem.mode === 'factor') return problem.a + ' × ' + result + ' = ' + problem.product;
     if (problem.mode === 'balance') return pair + ' = ' + problem.c + ' × ' + result;
@@ -349,6 +351,10 @@
       var terms = [];
       for (var i = 0; i < previous.b; i++) terms.push(previous.a);
       hint.textContent = copy('hint', { pet: name, sum: terms.join(' + '), result: previous.correct });
+    } else if (previous.mode === 'division') {
+      hint.textContent = copy('hintDivision', {
+        pet: name, divisor: previous.a, quotient: previous.correct, dividend: previous.product
+      });
     } else {
       hint.textContent = copy(previous.mode === 'factor' ? 'hintFactor' : 'hintBalance', {
         pet: name, factor: previous.c || previous.a, result: previous.product, value: previous.correct
@@ -707,6 +713,7 @@
     celebration.clear();
     save.mode = 'adventure';
     lastAnswer = null;
+    if (save.phase === 'quiz') newQuestion();
     showMode();
     progressStore.write(save);
     render(false);

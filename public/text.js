@@ -73,12 +73,13 @@ window.gameText = {
     answerRight: 'Омка радуется! {equation}',
     answerWrong: 'Омка показывает {equation}. Попробуй новый пример с начала мира.',
     hint: '{pet} подсказывает. Можно сложить {sum} = {result}.',
+    hintDivision: '{pet} проверяет деление умножением. {divisor} × {quotient} = {dividend}.',
     hintFactor: '{pet} находит множитель так. {result} ÷ {factor} = {value}.',
     hintBalance: '{pet} подсказывает. Слева получается {result}, поэтому {result} ÷ {factor} = {value}.',
     starLit: 'Звезда зажглась!',
     winCopy: 'Выбери питомца и плащ или отправляйся в мастерскую песка.',
     bonusTitle: 'Звёздные загадки разгаданы!',
-    bonusCopy: 'Ты нашла пропущенные множители и уравняла произведения. Можешь снова выбрать любой маршрут.',
+    bonusCopy: 'Ты нашла пропущенные множители, уравняла произведения и решила примеры на деление. Можешь снова выбрать любой маршрут.',
     restart: 'Начать снова ✦',
     exploreBonus: 'Бонусные миры →',
     portal: 'Портал открыт!',
@@ -117,8 +118,8 @@ window.gameText = {
       roofs: ['Крыши', 'Кошачьи крыши', 'Крыша', 'Выбери ответ, чтобы перепрыгнуть на крышу.'],
       meadow: ['Полянка', 'Ёжики на полянке', 'Находка', 'Решай примеры, чтобы собирать цветы и бабочек.'],
       ice: ['Мир льда', 'Ледяная долина', 'Луч звезды', 'Реши пример, чтобы зажечь луч волшебной звезды.'],
-      observatory: ['Обсерватория', 'Звёздная обсерватория', 'Созвездие', 'Найди пропущенный множитель, чтобы собрать созвездие.'],
-      mirrors: ['Зеркальный сад', 'Зеркальный сад', 'Зеркало', 'Подбери множитель, чтобы слева и справа получилось одно число.']
+      observatory: ['Обсерватория', 'Звёздная обсерватория', 'Созвездие', 'Реши пример, чтобы собрать созвездие.'],
+      mirrors: ['Зеркальный сад', 'Зеркальный сад', 'Зеркало', 'Реши пример, чтобы разгадать загадку зеркала.']
     }
   },
   en: {
@@ -195,12 +196,13 @@ window.gameText = {
     answerRight: 'Omka is happy! {equation}',
     answerWrong: 'Omka shows {equation}. Try a new question from the start of this world.',
     hint: '{pet} shows another way. {sum} = {result}.',
+    hintDivision: '{pet} checks division with multiplication. {divisor} × {quotient} = {dividend}.',
     hintFactor: '{pet} finds the missing factor by dividing. {result} ÷ {factor} = {value}.',
     hintBalance: '{pet} finds {result} on the left, then divides. {result} ÷ {factor} = {value}.',
     starLit: 'The star is shining!',
     winCopy: 'Choose a companion and a cape or head to the Sand Studio.',
     bonusTitle: 'Star puzzles solved!',
-    bonusCopy: 'You found missing factors and matched products. Pick either route to play again.',
+    bonusCopy: 'You found missing factors, matched products, and solved division problems. Pick either route to play again.',
     restart: 'Play again ✦',
     exploreBonus: 'Bonus worlds →',
     portal: 'The portal is open!',
@@ -239,8 +241,8 @@ window.gameText = {
       roofs: ['Rooftops', 'Cats on the Rooftops', 'Roof', 'Choose an answer to jump to the next roof.'],
       meadow: ['Meadow', 'Hedgehog Meadow', 'Find', 'Solve a question to collect flowers and butterflies.'],
       ice: ['Ice World', 'Ice Valley', 'Star ray', 'Solve a question to light a ray of the magic star.'],
-      observatory: ['Observatory', 'Starlight Observatory', 'Constellation', 'Find the missing factor to build a constellation.'],
-      mirrors: ['Mirror Garden', 'Mirror Garden', 'Mirror', 'Find the factor that makes both sides equal.']
+      observatory: ['Observatory', 'Starlight Observatory', 'Constellation', 'Solve the problem to build a constellation.'],
+      mirrors: ['Mirror Garden', 'Mirror Garden', 'Mirror', 'Solve the problem to unlock the mirror.']
     }
   }
 };

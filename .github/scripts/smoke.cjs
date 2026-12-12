@@ -23,15 +23,28 @@ async function run() {
     const answers = page.locator('#answers button');
     await question.waitFor({ state: 'visible' });
     await page.locator('#scenery').evaluate(image => image.decode());
-    const [a, b] = (await question.textContent()).match(/\d+/g).map(Number);
-    const choices = await answers.locator('span').allTextContents();
-    const answer = choices.indexOf(String(a * b));
-    assert(answer >= 0, 'The game offers a correct answer');
-    await answers.nth(answer).click();
+    const operations = [];
+    for (let example = 0; example < 2; example++) {
+      const problem = (await question.textContent()).match(/^(\d+) ([×÷]) (\d+) = \?$/);
+      assert(problem, 'The game displays an arithmetic problem');
+      const [, left, operator, right] = problem;
+      const a = Number(left);
+      const b = Number(right);
+      const result = operator === '×' ? a * b : a / b;
+      const choices = await answers.locator('span').allTextContents();
+      const answer = choices.indexOf(String(result));
+      assert(answer >= 0, 'The game offers a correct answer');
+      if (operator === '÷') {
+        assert(choices.every(choice => /^[2-9]$/.test(choice)), 'Division answers are within the table from 2 to 9');
+      }
+      operations.push(operator);
+      await answers.nth(answer).click();
+    }
+    assert.deepEqual(operations.sort(), ['×', '÷']);
     await page.locator('#settingsOpen').click();
     assert(await page.getByRole('dialog').isVisible());
     assert.deepEqual(errors, []);
-    console.log('The game loads, accepts an answer, and opens its settings.');
+    console.log('The game alternates multiplication and division, accepts both answers, and opens its settings.');
   } finally {
     await browser.close();
   }
