@@ -192,8 +192,7 @@
       </div>
       <details id="suggestions" class="suggestions">
         <summary data-text="suggestionTitle">Suggest an improvement</summary>
-        <form id="suggestionForm" action="https://github.com/Ruah12/simona-magic-star/issues/new" method="get" target="_blank" rel="noopener noreferrer">
-          <input type="hidden" name="title" value="Game improvement suggestion">
+        <form id="suggestionForm">
           <div class="suggestion-record">
             <label for="suggestionLanguage" class="visually-hidden" data-text="suggestionLanguage">Dictation language</label>
             <select id="suggestionLanguage">
@@ -205,9 +204,11 @@
             </button>
           </div>
           <label for="suggestionText" class="visually-hidden" data-text="suggestionText">Your suggestion</label>
-          <textarea id="suggestionText" name="body" rows="3" maxlength="1000" required></textarea>
+          <textarea id="suggestionText" rows="3" maxlength="1000" required aria-describedby="suggestionPublic"></textarea>
+          <p id="suggestionPublic" class="suggestion-status" data-text="suggestionPublic">Your suggestion will appear in a public GitHub issue.</p>
+          <button type="submit" id="suggestionSubmit" class="bonus-button" data-text="suggestionSubmit" disabled>Send suggestion</button>
           <p id="suggestionStatus" class="suggestion-status" role="status" aria-live="polite"></p>
-          <button type="submit" id="suggestionSubmit" class="bonus-button" data-text="suggestionSubmit">Continue to GitHub ↗</button>
+          <a id="suggestionTickets" class="suggestion-status" href="https://github.com/Ruah12/simona-magic-star/issues" target="_blank" rel="noopener noreferrer" data-text="suggestionTickets" hidden>View GitHub issues ↗</a>
         </form>
       </details>
     </section>

@@ -724,6 +724,7 @@ select {
 .suggestion-record { display: flex; align-items: center; gap: 7px; }
 .suggestions textarea { width: 100%; min-height: 84px; padding: 8px; border: 1px solid var(--tint-line); border-radius: 9px; background: var(--control); color: var(--ink); resize: vertical; }
 .suggestion-status { color: var(--muted); font-size: 12px; }
+.suggestion-status:empty { position: absolute; }
 .suggestions #suggestionSubmit { justify-self: start; }
 .suggestions button:disabled { opacity: .58; cursor: default; }
 .progress-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 0 15px; }
