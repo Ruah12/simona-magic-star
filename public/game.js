@@ -2,13 +2,20 @@
   'use strict';
 
   var worlds = [
-    { key: 'burrows', icon: '🐹', checkpoints: [[14, 68], [38, 68], [63, 68], [87, 68]], start: [11, 84] },
-    { key: 'doors', icon: '🐶', checkpoints: [[19, 68], [35, 68], [50, 68], [65, 68], [81, 68]], start: [11, 85] },
-    { key: 'roofs', icon: '🐱', checkpoints: [[16, 45], [39, 49], [62, 38], [85, 50]], start: [11, 88] },
-    { key: 'meadow', icon: '🦔', checkpoints: [[19, 72], [39, 69], [61, 75], [81, 69]], start: [11, 88] },
-    { key: 'ice', icon: '❄', checkpoints: [[18, 76], [34, 76], [50, 76], [67, 76], [84, 76]], start: [11, 89] },
-    { key: 'observatory', icon: '✦', mode: 'factor', checkpoints: [[19, 69], [39, 69], [60, 69], [82, 69]], start: [11, 84] },
-    { key: 'mirrors', icon: '🪞', mode: 'balance', checkpoints: [[18, 72], [38, 73], [61, 72], [82, 72]], start: [11, 86] }
+    { key: 'burrows', icon: '🐹', checkpoints: [[14, 68], [38, 68], [63, 68], [87, 68]],
+      path: [[12, 89], [22, 88], [38, 89], [55, 89], [72, 89]], omkaGround: 90 },
+    { key: 'doors', icon: '🐶', checkpoints: [[19, 68], [35, 68], [50, 68], [65, 68], [81, 68]],
+      path: [[11, 91], [21, 91], [34, 91], [47, 91], [60, 91], [73, 91]], omkaGround: 92 },
+    { key: 'roofs', icon: '🐱', checkpoints: [[16, 45], [39, 49], [62, 38], [85, 50]],
+      path: [[18, 94], [16, 51], [36, 62], [64, 52], [78, 62]], omkaGround: 94 },
+    { key: 'meadow', icon: '🦔', checkpoints: [[19, 72], [39, 69], [61, 75], [81, 69]],
+      path: [[12, 83], [24, 83], [40, 83], [56, 83], [72, 84]], omkaGround: 85 },
+    { key: 'ice', icon: '❄', checkpoints: [[18, 76], [34, 76], [50, 76], [67, 76], [84, 76]],
+      path: [[11, 90], [22, 89], [35, 89], [48, 89], [61, 89], [73, 89]], omkaGround: 91 },
+    { key: 'observatory', icon: '✦', mode: 'factor', checkpoints: [[19, 69], [39, 69], [60, 69], [82, 69]],
+      path: [[11, 93], [23, 91], [37, 91], [54, 91], [72, 91]], omkaGround: 91 },
+    { key: 'mirrors', icon: '🪞', mode: 'balance', checkpoints: [[18, 72], [38, 73], [61, 72], [82, 72]],
+      path: [[12, 74], [24, 73], [40, 73], [56, 73], [72, 73]], omkaGround: 74 }
   ];
   var firstBonus = 5;
   var bowlCapacity = 12;
@@ -87,7 +94,7 @@
 
   restore(await progressStore.load());
   var selectedPet = save.pet >= 0 ? save.pet : 0;
-  var question, lastAnswer, activeDialog, dialogOpener, sandEntry;
+  var question, lastAnswer, activeDialog, dialogOpener;
   var sceneLevel = -1;
   var mapItems = [], markers = [], segments = [], petButtons = [];
   var answers = el('answers').querySelectorAll('button');
@@ -170,53 +177,81 @@
     element.style.top = y + '%';
   }
 
-  function scenePosition(point) {
-    var scene = el('scene');
+  function positionOmkaReply() {
+    var reply = el('omkaReply');
+    if (reply.hidden) return;
+    var anchor = el('omka').parentElement;
+    var width = reply.offsetWidth;
+    var head = anchor.offsetLeft + anchor.offsetWidth * .30;
+    var left = Math.max(0, Math.min(reply.parentElement.offsetWidth - width, head - width / 2));
+    reply.style.left = left + 'px';
+    reply.style.setProperty('--reply-tail', Math.max(12, Math.min(width - 12, head - left)) + 'px');
+  }
+
+  function sceneProjection(scene, subjectX, screenX) {
     var width = scene.clientWidth;
-    var extra = portraitLayout.matches ? Math.max(0, scene.clientHeight * 1536 / 920 - width) : 0;
-    var imageWidth = width + extra;
-    var offset = Math.max(0, Math.min(extra, imageWidth * point / 100 - width * .48));
+    var height = scene.clientHeight;
+    var wide = width / height > 2.35;
+    var imageWidth = wide ? width : Math.max(width, height * 1536 / 920);
+    var imageHeight = wide ? height : Math.max(height, width * 920 / 1536);
+    var extra = imageWidth - width;
+    var offset = screenX === null ? extra / 2 : Math.max(0, Math.min(extra, (imageWidth * subjectX - width * screenX) / 100));
+    scene.style.setProperty('--scene-image-fit', wide ? 'fill' : 'cover');
     scene.style.setProperty('--camera-position', (extra ? offset * 100 / extra : 50) + '%');
-    function project(x) { return width ? (imageWidth * x - offset * 100) / width : x; }
-    markers.forEach(function (marker, index) {
-      marker.style.left = project(worlds[save.level].checkpoints[index][0]) + '%';
-    });
-    return Math.max(10, Math.min(92, project(point)));
+    return function (point) {
+      return [(imageWidth * point[0] - offset * 100) / width, 100 - imageHeight * (100 - point[1]) / height];
+    };
   }
 
   function moveCharacters(animate) {
     var hero = el('hero');
     var omka = el('omka');
+    var corner = el('omkaCorner');
     var bowl = el('foodBowl');
     var reply = el('omkaReply');
     var world = worlds[save.level];
     var inSand = save.mode === 'sand';
-    var point = inSand ? [12, 92] : save.count ? world.checkpoints[save.count - 1] : world.start;
-    var x = inSand ? point[0] : scenePosition(point[0]);
-    var roof = !inSand && world.key === 'roofs' && save.count > 0;
-    var ground = !inSand && save.count ? Math.min(92, point[1] + (roof ? 4 : 15)) : point[1];
-    var dogX = Math.max(5.5, x - 8.4);
-    hero.removeAttribute('data-reaction');
-    omka.classList.remove('jumping', 'running', 'crying');
-    bowl.classList.remove('feeding', 'losing');
-    reply.classList.remove('revealing');
+    var scene = el(inSand ? 'sandScene' : 'scene');
+    var width = scene.clientWidth;
+    if (!width || !scene.clientHeight) return;
+
+    scene.classList.toggle('moving-view', animate);
+    var point = inSand ? [13, 83] : world.path[save.count];
+    var edge = (hero.offsetWidth / 2 + 8) / width * 100;
+    var limit = Math.max(edge, corner.offsetLeft / width * 100 - edge - 3);
+    var cameraX = portraitLayout.matches && !inSand ? Math.min(limit, 23 + 38 * save.count / levelLength(save.level)) : null;
+    var project = sceneProjection(scene, point[0], cameraX);
+    var position = project(point);
+    var x = Math.min(limit, Math.max(edge, inSand ? point[0] : position[0]));
+    if (!inSand) markers.forEach(function (marker, index) {
+      var projected = project(world.checkpoints[index]);
+      marker.style.left = projected[0] + '%';
+      marker.style.top = projected[1] + '%';
+    });
+    corner.style.top = project([0, inSand ? 84 : world.omkaGround])[1] + '%';
+    positionOmkaReply();
+
+    if (animate || !lastAnswer) {
+      hero.removeAttribute('data-reaction');
+      hero.classList.remove('walking');
+      omka.classList.remove('feeding', 'crying');
+      bowl.classList.remove('feeding', 'losing');
+      reply.classList.remove('revealing');
+    }
     if (animate) {
       // Restart the reaction if the same answer type was just shown.
       void hero.offsetWidth;
       hero.setAttribute('data-reaction', lastAnswer.correct ? 'joy' : 'worry');
-      hero.style.setProperty('--hop-height', roof ? '-28%' : '-22%');
-      omka.classList.toggle('jumping', lastAnswer.correct && roof);
-      omka.classList.toggle('running', lastAnswer.correct);
+      hero.classList.toggle('walking', !inSand);
+      hero.style.setProperty('--hop-height', !inSand && world.key === 'roofs' ? '-23%' : '-32%');
+      omka.classList.toggle('feeding', lastAnswer.correct);
       omka.classList.toggle('crying', !lastAnswer.correct);
       bowl.classList.toggle('feeding', lastAnswer.correct);
       bowl.classList.toggle('losing', !lastAnswer.correct);
       reply.classList.add('revealing');
     }
-    setPosition(hero, x, ground, animate);
-    setPosition(omka, dogX, ground + 1, animate);
-    setPosition(bowl, dogX + 5, ground + 3, animate);
-    setPosition(el('petArt'), Math.min(95.5, x + 6), ground + 1, animate);
-    setPosition(reply, Math.max(19, Math.min(81, dogX + 4)), Math.max(28, ground - 12), animate);
+    setPosition(hero, x, position[1], animate);
+    setPosition(el('petArt'), Math.max(4, x - edge - 1), position[1], animate);
   }
 
   function setImage(img, src) {
@@ -234,11 +269,11 @@
     var omka = el('omka');
     setImage(el('heroArt'), characterImage(ui.avatar, cape));
     setImage(el('heroJoy'), characterImage(ui.avatar, cape, 'joy'));
-    setImage(el('heroWorry'), characterImage(ui.avatar, cape, 'worry'));
-    setImage(omka.querySelector('.omka-stand'), omkaImage(ui.dogLook, 'standing'));
-    setImage(omka.querySelector('.omka-run'), omkaImage(ui.dogLook, 'running'));
-    setImage(omka.querySelector('.omka-sad'), omkaImage(ui.dogLook, 'sad'));
-    omka.setAttribute('data-look', ui.dogLook);
+    var worry = characterImage(ui.avatar, cape, 'worry');
+    setImage(el('heroWorry'), worry);
+    setImage(el('heroWorryHead'), worry);
+    setImage(omka.querySelector('.omka-idle'), omkaImage(ui.dogLook, 'seated'));
+    setImage(omka.querySelector('.omka-sad'), omkaImage(ui.dogLook, 'seated-sad'));
     el('heroStar').hidden = !save.star;
     el('starBadge').hidden = !save.star;
 
@@ -297,6 +332,7 @@
     if (sceneLevel === save.level) return;
     sceneLevel = save.level;
     var world = worlds[save.level];
+    el('scene').setAttribute('data-world', world.key);
     setImage(el('scenery'), 'assets/worlds/' + world.key + '.jpg');
     el('magicStar').hidden = world.key !== 'ice';
     el('trail').textContent = '';
@@ -371,6 +407,7 @@
       el('omka').setAttribute('data-mood', mood);
       reply.setAttribute('data-mood', mood);
       reply.textContent = lastAnswer.equation;
+      positionOmkaReply();
       status.textContent = copy(lastAnswer.correct ? 'answerRight' : 'answerWrong', { equation: lastAnswer.equation });
     } else {
       el('omka').removeAttribute('data-mood');
@@ -426,7 +463,8 @@
 
   function playCelebration(correct) {
     var hero = el('hero');
-    celebration.play(correct ? ui.intensity : 0, parseFloat(hero.style.left) / 100, parseFloat(hero.style.top) / 100 - .30);
+    var head = parseFloat(hero.style.top) / 100 - hero.offsetHeight / hero.parentElement.clientHeight;
+    celebration.play(correct ? ui.intensity : 0, parseFloat(hero.style.left) / 100, head);
   }
 
   function answer(index) {
@@ -456,16 +494,10 @@
     progressStore.write(save);
     render(true);
     playCelebration(correct);
-    if (save.phase !== 'quiz') {
-      el('resultTitle').focus();
-      if (save.phase === 'finish') sandEntry = window.setTimeout(function () {
-        if (save.phase === 'finish' && !activeDialog) enterSand();
-      }, 1780);
-    }
+    if (save.phase !== 'quiz') el('resultTitle').focus();
   }
 
   function advance(toBonus) {
-    window.clearTimeout(sandEntry);
     audio.unlock();
     audio.playCue('travel');
     celebration.clear();
@@ -661,7 +693,7 @@
     el('adventure').hidden = sorting;
     el('sandGame').hidden = !sorting;
     var scene = el(sorting ? 'sandScene' : 'scene');
-    ['hero', 'omka', 'foodBowl', 'petArt', 'answerEffects', 'omkaReply'].forEach(function (id) {
+    ['hero', 'omkaCorner', 'petArt', 'answerEffects'].forEach(function (id) {
       var element = el(id);
       if (element.parentElement !== scene) scene.appendChild(element);
     });
@@ -696,7 +728,6 @@
 
   function enterSand() {
     if (!save.star) return;
-    window.clearTimeout(sandEntry);
     celebration.clear();
     save.mode = 'sand';
     lastAnswer = null;
@@ -726,7 +757,7 @@
     track.appendChild(option);
   });
   buildLooks(el('avatars'), 'avatar', avatars, function (look) { return characterImage(look, capes[0]); }, function (look) { return look; });
-  buildLooks(el('dogLooks'), 'dogLook', dogLooks, function (look) { return omkaImage(look, 'standing'); }, function (look) {
+  buildLooks(el('dogLooks'), 'dogLook', dogLooks, function (look) { return omkaImage(look, 'seated'); }, function (look) {
     return { plain: 'dogPlain', stars: 'dogStars', moon: 'dogMoon' }[look];
   });
 
@@ -767,7 +798,14 @@
   el('sandOpen').addEventListener('click', enterSand);
   el('starBadge').addEventListener('click', enterSand);
   el('sandExit').addEventListener('click', leaveSand);
-  window.addEventListener('resize', function () { moveCharacters(false); });
+  window.addEventListener('resize', function () {
+    moveCharacters(false);
+    celebration.resize();
+  });
+
+  document.addEventListener('click', function (event) {
+    if (event.target instanceof Element && event.target.closest('button')) celebration.clear();
+  }, true);
 
   document.addEventListener('keydown', function (event) {
     if (activeDialog) {
@@ -808,5 +846,5 @@
   applyTheme();
   applyLanguage();
   render(false);
-  if (save.mode === 'sand' || (save.phase === 'finish' && !save.sand)) enterSand();
+  if (save.mode === 'sand') enterSand();
 })();

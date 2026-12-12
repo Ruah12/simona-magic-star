@@ -48,28 +48,32 @@
               <img class="hero-idle" id="heroArt" src="assets/characters/simona-ballerina-purple.png" alt="">
               <img class="hero-joy" id="heroJoy" alt="">
               <img class="hero-worry" id="heroWorry" alt="">
+              <img class="hero-worry-head" id="heroWorryHead" alt="">
               <span id="heroStar" class="hero-star" hidden>✦</span>
             </div>
           </div>
-          <div id="omka" class="omka" aria-hidden="true">
-            <div class="omka-poses">
-              <img class="omka-stand" src="assets/characters/omka-standing.png" alt="">
-              <img class="omka-run" src="assets/characters/omka-running.png" alt="">
-              <img class="omka-sad" src="assets/characters/omka-sad.png" alt="">
-              <span class="omka-mouth"></span>
-              <span class="omka-tear"></span><span class="omka-tear second"></span>
+          <div id="omkaCorner" class="omka-corner">
+            <div class="omka-anchor">
+              <div id="omka" class="omka" aria-hidden="true">
+                <div class="omka-poses">
+                  <img class="omka-idle" src="assets/characters/omka-seated.png" alt="">
+                  <img class="omka-sad" src="assets/characters/omka-seated-sad.png" alt="">
+                  <span class="omka-mouth"></span>
+                  <span class="omka-tear"></span><span class="omka-tear second"></span>
+                </div>
+              </div>
+              <div id="foodBowl" class="food-bowl" role="img">
+                <span class="bowl-dish" aria-hidden="true"></span>
+                <span id="bowlTreats" class="bowl-treats" aria-hidden="true"></span>
+                <span class="bowl-rim" aria-hidden="true"></span>
+                <span class="bowl-bite" aria-hidden="true"></span>
+              </div>
             </div>
-          </div>
-          <div id="foodBowl" class="food-bowl" role="img">
-            <span class="bowl-dish" aria-hidden="true"></span>
-            <span id="bowlTreats" class="bowl-treats" aria-hidden="true"></span>
-            <span class="bowl-rim" aria-hidden="true"></span>
-            <span class="bowl-bite" aria-hidden="true"></span>
+            <div id="omkaReply" class="omka-reply" aria-hidden="true" hidden></div>
           </div>
           <img id="petArt" class="pet" alt="" hidden>
           <div id="portal" class="portal" aria-hidden="true" hidden><span>✦</span></div>
           <canvas id="answerEffects" class="answer-effects" aria-hidden="true" hidden></canvas>
-          <div id="omkaReply" class="omka-reply" aria-hidden="true" hidden></div>
           <div class="scene-heading">
             <p class="scene-order" id="sceneOrder">World 1 of 5</p>
             <h2 id="sceneTitle">Hamster Burrows</h2>

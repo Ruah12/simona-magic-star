@@ -7,7 +7,8 @@
 
   window.createCelebration = function (canvas) {
     var ctx = canvas.getContext('2d');
-    var frame, hold, width, height, scale, strength, duration, started;
+    var frame, width, height, scale, strength, kind;
+    var started, lastDraw, nextWave, heroX, heroHead;
     var arches, sparks, launches;
     var remaining = [];
     var lastPattern;
@@ -15,7 +16,7 @@
 
     function clear() {
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(hold);
+      kind = null;
       canvas.hidden = true;
     }
 
@@ -49,7 +50,7 @@
       var age = time - arch.delay;
       if (age <= 0) return;
       var sweep = Math.min(1, age / .48);
-      var opacity = (.64 + .28 * strength) * Math.min(1, age / .14) * Math.min(1, (duration - time) / .55);
+      var opacity = (.64 + .28 * strength) * Math.min(1, age / .14);
       var line = Math.max(1.3, scale * (.004 + .004 * strength));
       ctx.lineCap = 'round';
       for (var i = 0; i < rainbow.length; i++) {
@@ -57,6 +58,9 @@
         ctx.beginPath();
         ctx.ellipse(width * .5, height * .52, width * arch.x - shift, height * arch.y - shift, 0, Math.PI, Math.PI * (1 + sweep));
         ctx.strokeStyle = rainbow[i];
+        ctx.globalAlpha = opacity * .2;
+        ctx.lineWidth = line * 2.5;
+        ctx.stroke();
         ctx.globalAlpha = opacity;
         ctx.lineWidth = line + .35;
         ctx.stroke();
@@ -108,11 +112,19 @@
 
     function paint(now) {
       var elapsed = (now - started) / 1000;
-      if (elapsed >= duration) {
-        clear();
+      if (kind === 'rainbow' && elapsed >= 2.2) {
+        draw(2.2);
         return;
       }
-      draw(elapsed);
+      if (kind !== 'rainbow' && elapsed >= nextWave) {
+        sparks = sparks.filter(function (spark) { return elapsed < spark.start + spark.life; });
+        launches = launches.filter(function (launch) { return elapsed < launch.start + launch.flight; });
+        wave(elapsed);
+      }
+      if (elapsed - lastDraw >= 1 / 30) {
+        draw(elapsed);
+        lastDraw = elapsed;
+      }
       frame = window.requestAnimationFrame(paint);
     }
 
@@ -132,31 +144,31 @@
       }
     }
 
-    function makeStars() {
-      var count = 15 + Math.round(strength * 63);
+    function makeStars(time) {
+      var count = 10 + Math.round(strength * 40);
       for (var i = 0; i < count; i++) {
         sparks.push({
           x: width * (.07 + Math.random() * .86), y: height * (-.09 + .23 * Math.random()),
           vx: scale * (-.25 + Math.random() * .31), vy: scale * (.17 + Math.random() * .37),
-          gravity: scale * .14, start: .04 + Math.random() * .68, life: 1 + Math.random() * .73,
+          gravity: scale * .14, start: time + .04 + Math.random() * .76, life: 1 + Math.random() * .73,
           color: sparkColors[i % sparkColors.length], size: scale * (.009 + Math.random() * .019),
           angle: Math.random() * Math.PI, points: i % 3 ? 5 : 4, trail: true
         });
       }
     }
 
-    function makeFireworks(heroX, heroHead) {
-      var center = Math.max(.15, Math.min(.85, heroX));
-      var high = Math.max(.18, Math.min(.36, heroHead - .12));
+    function makeFireworks(time) {
+      var center = Math.max(.17, Math.min(.81, heroX));
+      var high = Math.max(.15, Math.min(.32, heroHead - .12));
       var sites = [[center, high], [center > .5 ? .28 : .72, .23], [.50, .27], [.18, .31], [.82, .42]];
       sites.slice(0, 1 + Math.floor(strength * 4)).forEach(function (site, index) {
         var x = width * site[0];
         var y = height * site[1];
         var color = sparkColors[(index + 1) % sparkColors.length];
-        var start = .07 + index * .14;
+        var start = time + .07 + index * .14;
         var flight = .29;
         launches.push({ x: x, y: y, start: start, flight: flight, color: color });
-        var count = 12 + Math.round(strength * 21);
+        var count = 10 + Math.round(strength * 18);
         for (var i = 0; i < count; i++) {
           var angle = 2 * Math.PI * i / count;
           var speed = scale * (.09 + Math.random() * (.14 + strength * .25));
@@ -170,14 +182,27 @@
       });
     }
 
-    function play(percentage, heroX, heroHead) {
-      clear();
-      if (!percentage || !ctx) return;
+    function wave(time) {
+      if (kind === 'stars') {
+        makeStars(time);
+        nextWave = time + .82;
+      } else {
+        makeFireworks(time);
+        nextWave = time + 1.25;
+      }
+    }
+
+    function resize() {
+      if (!kind) return;
+      window.cancelAnimationFrame(frame);
 
       var scene = canvas.parentElement.getBoundingClientRect();
       width = scene.width;
       height = scene.height;
-      if (!width || !height) return;
+      if (!width || !height) {
+        clear();
+        return;
+      }
       scale = Math.min(width, height);
       var ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * ratio);
@@ -185,25 +210,31 @@
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       canvas.hidden = false;
 
-      strength = percentage / 100;
-      duration = 1.7 + strength * .6;
       arches = [];
       sparks = [];
       launches = [];
-      var pattern = nextPattern();
-      if (pattern === 'rainbow') makeRainbow();
-      else if (pattern === 'stars') makeStars();
-      else makeFireworks(heroX, heroHead);
+      if (kind === 'rainbow') makeRainbow();
+      else wave(0);
 
       if (reducedMotion.matches) {
         draw(.93);
-        hold = window.setTimeout(clear, 780);
       } else {
         started = performance.now();
+        lastDraw = -1;
         frame = window.requestAnimationFrame(paint);
       }
     }
 
-    return { play: play, clear: clear };
+    function play(percentage, x, head) {
+      clear();
+      if (!percentage || !ctx) return;
+      strength = percentage / 100;
+      kind = nextPattern();
+      heroX = x;
+      heroHead = head;
+      resize();
+    }
+
+    return { play: play, clear: clear, resize: resize };
   };
 })();
