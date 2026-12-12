@@ -8,9 +8,12 @@
   <title>Simona and the Magic Star</title>
   <link rel="icon" type="image/png" href="assets/star.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="preload" as="image" href="assets/characters/simona-ballerina-motion.webp">
+  <link rel="preload" as="image" href="assets/characters/omka-eating.webp">
   <script defer src="text.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="effects.js"></script>
+  <script defer src="character-motion.js"></script>
   <script defer src="sand.js"></script>
   <script defer src="suggestions.js"></script>
   <script defer src="progress.js"></script>
@@ -49,6 +52,7 @@
               <img class="hero-joy" id="heroJoy" alt="">
               <img class="hero-worry" id="heroWorry" alt="">
               <img class="hero-worry-head" id="heroWorryHead" alt="">
+              <canvas class="hero-motion" width="300" height="448" hidden></canvas>
               <span id="heroStar" class="hero-star" hidden>✦</span>
             </div>
           </div>
@@ -58,6 +62,7 @@
                 <div class="omka-poses">
                   <img class="omka-idle" src="assets/characters/omka-seated.png" alt="">
                   <img class="omka-sad" src="assets/characters/omka-seated-sad.png" alt="">
+                  <canvas class="omka-motion" width="300" height="300" hidden></canvas>
                   <span class="omka-mouth"></span>
                   <span class="omka-tear"></span><span class="omka-tear second"></span>
                 </div>

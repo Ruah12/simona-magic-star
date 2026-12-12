@@ -175,8 +175,8 @@ h1, h2 { font-family: var(--serif); line-height: 1.08; }
 }
 .scenery, .scene-shade, .trail { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scenery { object-fit: var(--scene-image-fit, cover); object-position: var(--camera-position, 50%) bottom; }
-.moving-view .scenery { transition: object-position .42s ease-in-out; }
-.moving-view .marker { transition: left .42s ease-in-out, top .42s ease-in-out; }
+.moving-view .scenery { transition: object-position .52s ease-in-out; }
+.moving-view .marker { transition: left .52s ease-in-out, top .52s ease-in-out; }
 .scene-shade {
   pointer-events: none;
   background: linear-gradient(137deg, rgba(20, 29, 27, .82), transparent 40%),
@@ -248,8 +248,8 @@ h1, h2 { font-family: var(--serif); line-height: 1.08; }
   pointer-events: none;
 }
 .hero { height: min(30%, 40vw, 235px); aspect-ratio: .57; --walk-time: 0s; }
-.hero.walking { --walk-time: .42s; }
-.hero.moving, .pet.moving { transition: left .42s ease-in-out, top .42s ease-in-out; }
+.hero.walking { --walk-time: .52s; }
+.hero.moving, .pet.moving { transition: left .52s ease-in-out, top .52s ease-in-out; }
 .hero::before, .omka-anchor::before {
   content: "";
   position: absolute;
@@ -264,13 +264,19 @@ h1, h2 { font-family: var(--serif); line-height: 1.08; }
 .character img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(3px 3px 4px rgba(36, 28, 22, .62)); }
 .hero[data-reaction] img { filter: none; }
 .hero-joy, .hero-worry, .hero-worry-head { opacity: 0; }
-.hero[data-reaction="joy"] .character { animation: joyful-hop .36s var(--walk-time) ease-in-out 3; }
-.hero.walking[data-reaction="joy"] .character {
-  animation: walk-step .14s ease-in-out 3, joyful-hop .36s var(--walk-time) ease-in-out 3;
+.hero-motion { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; transform: translateX(-50%); }
+.hero[data-drawn-motion="playing"] .hero-idle { opacity: 0; }
+.hero[data-drawn-motion]::before {
+  opacity: calc(1 - .6 * var(--jump-lift, 0));
+  transform: scale(calc(1 - .27 * var(--jump-lift, 0)));
 }
-.hero[data-reaction="joy"]::before { animation: hop-shadow .36s var(--walk-time) ease-in-out 3; }
-.hero[data-reaction="joy"] .hero-idle { animation: hide-idle 1.08s var(--walk-time) step-end; }
-.hero[data-reaction="joy"] .hero-joy { animation: show-pose 1.08s var(--walk-time) step-end; }
+.hero[data-reaction="joy"]:not([data-drawn-motion]) .character { animation: joyful-hop .36s var(--walk-time) ease-in-out 3; }
+.hero.walking[data-reaction="joy"]:not([data-drawn-motion]) .character {
+  animation: walk-step .17s ease-in-out 3, joyful-hop .36s var(--walk-time) ease-in-out 3;
+}
+.hero[data-reaction="joy"]:not([data-drawn-motion])::before { animation: hop-shadow .36s var(--walk-time) ease-in-out 3; }
+.hero[data-reaction="joy"]:not([data-drawn-motion]) .hero-idle { animation: hide-idle 1.08s var(--walk-time) step-end; }
+.hero[data-reaction="joy"]:not([data-drawn-motion]) .hero-joy { animation: show-pose 1.08s var(--walk-time) step-end; }
 .hero[data-reaction="worry"] .character { animation: step-back .52s ease-in-out; }
 .hero[data-reaction="worry"] .hero-idle { animation: hide-idle 1.2s step-end; }
 .hero[data-reaction="worry"] .hero-worry { animation: show-pose 1.2s step-end; }
@@ -337,7 +343,9 @@ h1, h2 { font-family: var(--serif); line-height: 1.08; }
 }
 .omka-sad, .omka[data-mood="sad"] .omka-idle { opacity: 0; }
 .omka[data-mood="sad"] .omka-sad { opacity: 1; }
-.omka.feeding .omka-poses { animation: nibble .29s .26s ease-in-out 3; }
+.omka-motion { position: absolute; inset: 0; width: 100%; height: 100%; }
+.omka[data-drawn-motion="playing"] .omka-idle { opacity: 0; }
+.omka.feeding:not([data-drawn-motion]) .omka-poses { animation: nibble .29s .26s ease-in-out 3; }
 @keyframes nibble { 42%, 68% { transform: rotate(-7deg) scaleY(.97); } }
 .food-bowl {
   position: absolute;
@@ -387,9 +395,13 @@ h1, h2 { font-family: var(--serif); line-height: 1.08; }
 .bowl-treats i:nth-child(2n) { transform: rotate(19deg); background: #d29459; }
 .bowl-treats i:nth-child(3n) { transform: rotate(-16deg); }
 .bowl-bite { position: absolute; z-index: 4; left: 38%; top: 4%; opacity: 0; }
-.food-bowl.feeding .bowl-bite { animation: bite .29s .26s ease-out 3; }
+.bowl-bite.taking-bite { animation: take-bite .26s ease-in-out; }
 .food-bowl.losing .bowl-treats { animation: settle-treats .28s ease-out; }
-@keyframes bite { 15% { opacity: 1; } 65% { opacity: .9; } 100% { transform: translate(110%, -310%) scale(.5); opacity: 0; } }
+@keyframes take-bite {
+  0% { opacity: 0; }
+  24% { opacity: 1; transform: translateY(-12%); }
+  92%, 100% { opacity: 0; transform: translate(105%, -145%) scale(.45); }
+}
 @keyframes settle-treats { 40% { transform: translateY(22%); opacity: .73; } }
 .omka-mouth, .omka-tear { position: absolute; opacity: 0; }
 .omka-mouth {

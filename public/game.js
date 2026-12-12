@@ -100,6 +100,7 @@
   var answers = el('answers').querySelectorAll('button');
   var audio = window.gameAudio;
   var celebration = window.createCelebration(el('answerEffects'));
+  var characterMotion = window.createCharacterMotion(el('hero'), el('omka'), el('foodBowl'));
   var settings = el('settings');
   var progress = el('progress');
   var musicOn = el('musicOn');
@@ -233,9 +234,10 @@
 
     if (animate || !lastAnswer) {
       hero.removeAttribute('data-reaction');
+      characterMotion.reset();
       hero.classList.remove('walking');
       omka.classList.remove('feeding', 'crying');
-      bowl.classList.remove('feeding', 'losing');
+      bowl.classList.remove('losing');
       reply.classList.remove('revealing');
     }
     if (animate) {
@@ -243,12 +245,13 @@
       void hero.offsetWidth;
       hero.setAttribute('data-reaction', lastAnswer.correct ? 'joy' : 'worry');
       hero.classList.toggle('walking', !inSand);
-      hero.style.setProperty('--hop-height', !inSand && world.key === 'roofs' ? '-23%' : '-32%');
+      var height = !inSand && world.key === 'roofs' ? 26 : 36;
+      hero.style.setProperty('--hop-height', -height + '%');
       omka.classList.toggle('feeding', lastAnswer.correct);
       omka.classList.toggle('crying', !lastAnswer.correct);
-      bowl.classList.toggle('feeding', lastAnswer.correct);
       bowl.classList.toggle('losing', !lastAnswer.correct);
       reply.classList.add('revealing');
+      if (lastAnswer.correct) characterMotion.play(!inSand, height);
     }
     setPosition(hero, x, position[1], animate);
     setPosition(el('petArt'), Math.max(4, x - edge - 1), position[1], animate);
@@ -267,6 +270,7 @@
   function previewCharacters() {
     var cape = capes[save.outfit];
     var omka = el('omka');
+    characterMotion.setLook(ui.avatar, cape, ui.dogLook);
     setImage(el('heroArt'), characterImage(ui.avatar, cape));
     setImage(el('heroJoy'), characterImage(ui.avatar, cape, 'joy'));
     var worry = characterImage(ui.avatar, cape, 'worry');
