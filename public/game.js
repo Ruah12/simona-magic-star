@@ -11,6 +11,7 @@
     { key: 'mirrors', icon: '🪞', mode: 'balance', checkpoints: [[18, 72], [38, 73], [61, 72], [82, 72]], start: [11, 86] }
   ];
   var firstBonus = 5;
+  var bowlCapacity = 12;
   var worldSteps = worlds.slice(0, firstBonus).reduce(function (total, world) { return total + world.checkpoints.length; }, 0);
   var pets = ['hamster', 'omka', 'cat', 'hedgehog'];
   var capes = ['purple', 'mint', 'rose'];
@@ -19,7 +20,7 @@
   var progressKey = 'simona-star-v1';
   var settingsKey = 'simona-ui-v1';
   var save = {
-    level: 0, count: 0, phase: 'quiz', star: false, pet: -1, outfit: 0, mode: 'adventure', sand: null,
+    level: 0, count: 0, phase: 'quiz', star: false, pet: -1, outfit: 0, mode: 'adventure', sand: null, bowlFood: 0,
     stats: { attempts: 0, correct: 0, journeys: 0, best: worlds.map(function () { return 0; }) }
   };
   var ui = { language: 'en', theme: 'dark', avatar: 'ballerina', dogLook: 'plain', intensity: 65 };
@@ -61,6 +62,7 @@
     if (!stored || !Number.isInteger(stored.level) || !worlds[stored.level]) return;
     save.level = stored.level;
     save.count = Math.min(levelLength(save.level), count(stored.count, 0));
+    save.bowlFood = Math.min(bowlCapacity, count(stored.bowlFood, 0));
     save.star = stored.star === true || save.level >= firstBonus;
     if (save.count === levelLength(save.level)) {
       save.phase = completePhase(save.level);
@@ -98,6 +100,7 @@
   var effectsOn = el('effectsOn');
   var track = el('track');
   var motionStrength = el('visualIntensity');
+  var suggestions = window.setupSuggestions(copy, function () { return ui.language; });
   var portraitLayout = window.matchMedia('(orientation: portrait)');
   var balancePuzzles = [];
   for (var a = 2; a <= 9; a++) {
@@ -183,6 +186,7 @@
   function moveCharacters(animate) {
     var hero = el('hero');
     var omka = el('omka');
+    var bowl = el('foodBowl');
     var reply = el('omkaReply');
     var world = worlds[save.level];
     var inSand = save.mode === 'sand';
@@ -193,6 +197,7 @@
     var dogX = Math.max(5.5, x - 8.4);
     hero.removeAttribute('data-reaction');
     omka.classList.remove('jumping', 'running', 'crying');
+    bowl.classList.remove('feeding', 'losing');
     reply.classList.remove('revealing');
     if (animate) {
       // Restart the reaction if the same answer type was just shown.
@@ -202,10 +207,13 @@
       omka.classList.toggle('jumping', lastAnswer.correct && roof);
       omka.classList.toggle('running', lastAnswer.correct);
       omka.classList.toggle('crying', !lastAnswer.correct);
+      bowl.classList.toggle('feeding', lastAnswer.correct);
+      bowl.classList.toggle('losing', !lastAnswer.correct);
       reply.classList.add('revealing');
     }
     setPosition(hero, x, ground, animate);
     setPosition(omka, dogX, ground + 1, animate);
+    setPosition(bowl, dogX + 5, ground + 3, animate);
     setPosition(el('petArt'), Math.min(95.5, x + 6), ground + 1, animate);
     setPosition(reply, Math.max(19, Math.min(81, dogX + 4)), Math.max(28, ground - 12), animate);
   }
@@ -363,6 +371,9 @@
       el('omka').removeAttribute('data-mood');
       status.textContent = '';
     }
+    var treats = el('bowlTreats').children;
+    each(treats, function (treat, index) { treat.hidden = index >= save.bowlFood; });
+    el('foodBowl').setAttribute('aria-label', copy('bowlAmount', { count: save.bowlFood, total: bowlCapacity }));
   }
 
   function renderChallenge() {
@@ -405,6 +416,7 @@
   function countAnswer(correct) {
     save.stats.attempts++;
     if (correct) save.stats.correct++;
+    save.bowlFood = Math.max(0, Math.min(bowlCapacity, save.bowlFood + (correct ? 1 : -1)));
   }
 
   function playCelebration(correct) {
@@ -563,6 +575,7 @@
     each(track.options, function (option) {
       option.textContent = copy('tracks')[option.value];
     });
+    suggestions.render();
     renderHeader();
     updateWorldText();
     renderChallenge();
@@ -588,6 +601,7 @@
   }
 
   function closeDialog() {
+    if (activeDialog === settings) suggestions.close();
     activeDialog.hidden = true;
     activeDialog = null;
     el('page').removeAttribute('aria-hidden');
@@ -642,7 +656,7 @@
     el('adventure').hidden = sorting;
     el('sandGame').hidden = !sorting;
     var scene = el(sorting ? 'sandScene' : 'scene');
-    ['hero', 'omka', 'petArt', 'answerEffects', 'omkaReply'].forEach(function (id) {
+    ['hero', 'omka', 'foodBowl', 'petArt', 'answerEffects', 'omkaReply'].forEach(function (id) {
       var element = el(id);
       if (element.parentElement !== scene) scene.appendChild(element);
     });
@@ -755,7 +769,9 @@
         event.preventDefault();
         closeDialog();
       } else if (event.key === 'Tab') {
-        var controls = activeDialog.querySelectorAll('button, select, input:not([type="radio"]), input[type="radio"]:checked');
+        var controls = Array.prototype.filter.call(activeDialog.querySelectorAll('button, select, textarea, summary, input:not([type="radio"]), input[type="radio"]:checked'), function (node) {
+          return !node.disabled && node.getClientRects().length > 0;
+        });
         var first = controls[0];
         var last = controls[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) {
@@ -779,6 +795,9 @@
 
   buildMap();
   buildWardrobe();
+  for (var portion = 0; portion < bowlCapacity; portion++) {
+    el('bowlTreats').appendChild(document.createElement('i'));
+  }
   newQuestion();
   applyTheme();
   applyLanguage();

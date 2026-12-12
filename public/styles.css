@@ -57,10 +57,10 @@ body {
               radial-gradient(ellipse at 92% 18%, var(--sky-edge), transparent 55%), var(--paper);
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-button, select, input { font: inherit; }
+button, select, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button, select, input { touch-action: manipulation; }
-button:focus, select:focus, input:focus { outline: 3px solid var(--focus); outline-offset: 3px; }
+button:focus, select:focus, input:focus, textarea:focus, summary:focus { outline: 3px solid var(--focus); outline-offset: 3px; }
 button:focus:not(:focus-visible) { outline: none; }
 h1, h2, p { margin: 0; }
 h1, h2 { font-family: var(--serif); line-height: 1.08; }
@@ -291,13 +291,68 @@ h1, h2 { font-family: var(--serif); line-height: 1.08; }
 }
 .omka-run, .omka-sad, .omka[data-mood="sad"] .omka-stand { opacity: 0; }
 .omka[data-mood="sad"] .omka-sad { opacity: 1; }
-.omka.running[data-mood="happy"] .omka-poses { animation: omka-bounce .18s .06s ease-in-out 3; }
-.omka.jumping[data-mood="happy"] .omka-poses { animation: jump .49s .06s ease-in-out; }
+.omka.running[data-mood="happy"] .omka-poses { animation: omka-bounce .18s .06s ease-in-out 3, nibble .23s .61s ease-in-out 2; }
+.omka.jumping[data-mood="happy"] .omka-poses { animation: jump .49s .06s ease-in-out, nibble .23s .61s ease-in-out 2; }
 .omka.running[data-mood="happy"] .omka-run { animation: show-trot .18s .06s step-end 3; }
 .omka.running[data-mood="happy"] .omka-stand { animation: hide-stand .18s .06s step-end 3; }
 @keyframes omka-bounce { 50% { transform: translateY(-10%) rotate(-4deg); } }
+@keyframes nibble { 42%, 68% { transform: translateY(4%) rotate(8deg); } }
 @keyframes show-trot { 50% { opacity: 1; } }
 @keyframes hide-stand { 50% { opacity: 0; } }
+.food-bowl {
+  position: absolute;
+  z-index: 2;
+  width: clamp(25px, 4.9%, 75px);
+  height: clamp(12px, 1.8vw, 24px);
+  left: 10.5%;
+  top: 87%;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+.food-bowl.moving { transition: left .50s .065s ease-out, top .50s .065s ease-in-out; }
+.bowl-dish, .bowl-rim { position: absolute; left: 0; right: 0; }
+.bowl-dish {
+  bottom: 0;
+  height: 80%;
+  border-radius: 17% 17% 45% 45% / 33% 33% 70% 70%;
+  background: linear-gradient(#d28656, #ac4e3e 69%, #753c37);
+  border-bottom: 2px solid #582c26;
+  box-shadow: 0 2px 4px #19122185;
+}
+.bowl-rim {
+  z-index: 2;
+  top: 9%;
+  height: 49%;
+  border-radius: 50%;
+  border: 2px solid #f2cb8b;
+  box-shadow: inset 0 0 0 1px #6f402e;
+  background: #603c2f;
+}
+.bowl-treats {
+  position: absolute;
+  z-index: 3;
+  bottom: 61%;
+  left: 9%;
+  right: 9%;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  align-items: center;
+}
+.bowl-treats i, .bowl-bite {
+  width: 15%;
+  aspect-ratio: 1.19;
+  border-radius: 70% 64% 57% 51%;
+  background: radial-gradient(ellipse at 31% 31%, #eac688, #c27e41 70%, #93502f);
+  box-shadow: 0 1px 2px #341925ad;
+}
+.bowl-treats i:nth-child(2n) { transform: rotate(19deg); background: #d29459; }
+.bowl-treats i:nth-child(3n) { transform: rotate(-16deg); }
+.bowl-bite { position: absolute; z-index: 4; left: 38%; top: 4%; opacity: 0; }
+.food-bowl.feeding .bowl-bite { animation: bite .32s .64s ease-out 2; }
+.food-bowl.losing .bowl-treats { animation: settle-treats .28s ease-out; }
+@keyframes bite { 15% { opacity: 1; } 85% { opacity: .9; } 100% { transform: translate(-280%, -290%) scale(.5); opacity: 0; } }
+@keyframes settle-treats { 40% { transform: translateY(22%); opacity: .73; } }
 .omka-mouth, .omka-tear { position: absolute; opacity: 0; }
 .omka-mouth {
   left: var(--mouth-x); top: var(--mouth-y); width: 7%; height: 4.8%;
@@ -663,6 +718,14 @@ select {
 .setting-slider input::-moz-range-track { height: 7px; border-radius: 99px; background: var(--range-track); }
 .setting-slider input::-moz-range-progress { height: 7px; border-radius: 99px; background: var(--range-fill); }
 .setting-slider input::-moz-range-thumb { height: 17px; width: 17px; border: 2px solid var(--range-fill); border-radius: 50%; background: var(--white); }
+.suggestions { border-top: 1px solid var(--line); }
+.suggestions summary { padding: 12px 0 8px; color: var(--plum); cursor: pointer; font-size: 14px; font-weight: 800; }
+.suggestions form { display: grid; gap: 8px; margin: 3px 0 0; }
+.suggestion-record { display: flex; align-items: center; gap: 7px; }
+.suggestions textarea { width: 100%; min-height: 84px; padding: 8px; border: 1px solid var(--tint-line); border-radius: 9px; background: var(--control); color: var(--ink); resize: vertical; }
+.suggestion-status { color: var(--muted); font-size: 12px; }
+.suggestions #suggestionSubmit { justify-self: start; }
+.suggestions button:disabled { opacity: .58; cursor: default; }
 .progress-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 0 15px; }
 .progress-totals div { padding: 9px 4px; border-radius: 12px; text-align: center; background: var(--tint); color: var(--tint-ink); }
 .progress-totals dt { font-size: 12px; font-weight: 750; }

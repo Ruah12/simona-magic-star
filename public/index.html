@@ -12,6 +12,7 @@
   <script defer src="audio.js"></script>
   <script defer src="effects.js"></script>
   <script defer src="sand.js"></script>
+  <script defer src="suggestions.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -57,6 +58,12 @@
               <span class="omka-mouth"></span>
               <span class="omka-tear"></span><span class="omka-tear second"></span>
             </div>
+          </div>
+          <div id="foodBowl" class="food-bowl" role="img">
+            <span class="bowl-dish" aria-hidden="true"></span>
+            <span id="bowlTreats" class="bowl-treats" aria-hidden="true"></span>
+            <span class="bowl-rim" aria-hidden="true"></span>
+            <span class="bowl-bite" aria-hidden="true"></span>
           </div>
           <img id="petArt" class="pet" alt="" hidden>
           <div id="portal" class="portal" aria-hidden="true" hidden><span>✦</span></div>
@@ -183,6 +190,26 @@
         <input type="range" id="visualIntensity" min="0" max="100" value="65">
         <output id="intensityValue" for="visualIntensity"></output>
       </div>
+      <details id="suggestions" class="suggestions">
+        <summary data-text="suggestionTitle">Suggest an improvement</summary>
+        <form id="suggestionForm" action="https://github.com/Ruah12/simona-magic-star/issues/new" method="get" target="_blank" rel="noopener noreferrer">
+          <input type="hidden" name="title" value="Game improvement suggestion">
+          <div class="suggestion-record">
+            <label for="suggestionLanguage" class="visually-hidden" data-text="suggestionLanguage">Dictation language</label>
+            <select id="suggestionLanguage">
+              <option value="en-US" lang="en">English</option>
+              <option value="ru-RU" lang="ru">Русский</option>
+            </select>
+            <button type="button" id="suggestionMic" class="toolbar-button" aria-pressed="false">
+              <span aria-hidden="true">🎙</span><span id="suggestionMicLabel">Dictate</span>
+            </button>
+          </div>
+          <label for="suggestionText" class="visually-hidden" data-text="suggestionText">Your suggestion</label>
+          <textarea id="suggestionText" name="body" rows="3" maxlength="1000" required></textarea>
+          <p id="suggestionStatus" class="suggestion-status" role="status" aria-live="polite"></p>
+          <button type="submit" id="suggestionSubmit" class="bonus-button" data-text="suggestionSubmit">Continue to GitHub ↗</button>
+        </form>
+      </details>
     </section>
   </div>
 
