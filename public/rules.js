@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var lengths = [4, 5, 4, 4, 5, 4, 4];
+  var sandRounds = 8;
   var boards = [
     [[0, 2], [3, 9], [5, 11]],
     [[0, 16], [15, 23], [24, 8], [13, 6]],
@@ -46,7 +47,7 @@
       state.paths.reduce(function (total, path) { return total + path.length; }, 0) === Math.pow(state.round + 3, 2);
   }
   function sandClears(sand) {
-    var round = sand && bounded(sand.round, 8);
+    var round = sand && bounded(sand.round, sandRounds);
     if (!round) return 0;
     var colors = [];
     var complete = Array.isArray(sand.board) && sand.board.length === round + 4 && sand.board.every(function (flask) {
@@ -75,8 +76,8 @@
       if (index < save.level || (save.star && index < 5)) return max;
       return Math.max(bounded(stats.best[index], max), bounded(old.best && old.best[index], max), index === save.level ? save.count : 0);
     });
-    stats.sand = save.star ? Math.max(bounded(stats.sand, 8), bounded(old.sand, 8), sandClears(save.sand)) : 0;
-    if (stats.sand === 8) {
+    stats.sand = save.star ? Math.max(bounded(stats.sand, sandRounds), bounded(old.sand, sandRounds), sandClears(save.sand)) : 0;
+    if (stats.sand === sandRounds) {
       save.dots = dotsState(save.dots);
       stats.dots = Math.max(bounded(stats.dots, boards.length), bounded(old.dots, boards.length),
         save.dots.round - 1 + (solved(save.dots) ? 1 : 0));
@@ -93,6 +94,6 @@
     });
     return save;
   }
-  globalThis.gameRules = { boards: boards, lengths: lengths, adjacent: adjacent, joined: joined, solved: solved,
+  globalThis.gameRules = { boards: boards, lengths: lengths, sandRounds: sandRounds, adjacent: adjacent, joined: joined, solved: solved,
     dotsState: dotsState, award: award, update: update };
 })();

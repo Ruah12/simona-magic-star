@@ -7,19 +7,19 @@
   <meta name="description" id="description" content="Solve puzzles, open portals, and help the animals light up the star.">
   <title>Simona and the Magic Star</title>
   <link rel="icon" type="image/png" href="assets/star.png">
-  <link rel="stylesheet" href="styles.css?v=20261212.3">
+  <link rel="stylesheet" href="styles.css?v=20261219.1">
   <link rel="preload" as="image" href="assets/characters/simona-ballerina-motion.webp">
   <link rel="preload" as="image" href="assets/characters/omka-eating.webp">
-  <script defer src="text.js?v=20261212.3"></script>
+  <script defer src="text.js?v=20261219.1"></script>
   <script defer src="audio.js?v=20261212.3"></script>
   <script defer src="effects.js?v=20261212.3"></script>
   <script defer src="character-motion.js?v=20261212.3"></script>
-  <script defer src="rules.js?v=20261212.3"></script>
+  <script defer src="rules.js?v=20261219.1"></script>
   <script defer src="dots.js?v=20261212.3"></script>
-  <script defer src="sand.js?v=20261212.3"></script>
+  <script defer src="sand.js?v=20261219.1"></script>
   <script defer src="suggestions.js?v=20261212.3"></script>
   <script defer src="progress.js?v=20261212.3"></script>
-  <script defer src="game.js?v=20261212.3"></script>
+  <script defer src="game.js?v=20261219.1"></script>
 </head>
 <body>
   <main class="page" id="page">
@@ -35,12 +35,18 @@
       </div>
     </header>
 
-    <section class="adventure" id="adventure" aria-labelledby="title">
-      <div class="journey-status">
-        <ol id="map" class="map" aria-label="World map" data-aria="map"></ol>
-        <div class="completion"><button type="button" id="starBadge" class="star-badge" data-aria="sandOpen" aria-label="Sort sand" hidden>✦</button><span id="journeyPercent" class="percent" role="status">0%</span></div>
+    <div class="journey-status">
+      <ol id="map" class="map" aria-label="All stages" data-aria="map"></ol>
+      <button type="button" id="starBadge" class="star-badge" data-aria="sandOpen" aria-label="Sort sand" hidden>✦</button>
+      <div class="completion" role="status" aria-atomic="true">
+        <span class="overall-label" data-text="overall">Overall</span>
+        <span id="journeyCount"></span>
+        <strong id="journeyPercent"></strong>
+        <div class="journey-track" aria-hidden="true"><div id="journeyFill"></div></div>
       </div>
+    </div>
 
+    <section class="adventure" id="adventure" aria-labelledby="title">
       <div class="game">
         <section class="scene" id="scene" aria-labelledby="sceneTitle">
           <img class="scenery" id="scenery" src="assets/worlds/burrows.jpg" alt="">
@@ -83,7 +89,7 @@
           <div id="portal" class="portal" aria-hidden="true" hidden><span>✦</span></div>
           <canvas id="answerEffects" class="answer-effects" aria-hidden="true" hidden></canvas>
           <div class="scene-heading">
-            <p class="scene-order" id="sceneOrder">World 1 of 5</p>
+            <p class="scene-order" id="sceneOrder"></p>
             <h2 id="sceneTitle">Hamster Burrows</h2>
           </div>
           <div class="scene-footer">
@@ -134,18 +140,21 @@
     </section>
 
     <section id="sandGame" class="adventure" aria-labelledby="sandTitle" hidden>
-      <div class="journey-status sand-status">
-        <button type="button" id="sandExit" class="toolbar-button small-button" data-text="sandBack">← Worlds</button>
-        <span id="sandRound" class="sand-round"></span>
-        <button type="button" id="dotsOpen" class="bonus-button" data-text="dotsOpen" hidden></button>
-        <button type="button" id="sandReset" class="toolbar-button small-button" data-text="sandReset">Reset</button>
-        <span id="sandPercent" class="percent" role="status">0%</span>
-      </div>
       <div class="game">
         <section id="sandScene" class="scene sand-scene" aria-labelledby="sandTitle">
           <img class="scenery" id="sandScenery" alt="">
           <div class="scene-shade"></div>
-          <div class="scene-heading"><h2 id="sandTitle" data-text="sandTitle">Sand Studio</h2></div>
+          <div class="puzzle-heading">
+            <button type="button" id="sandExit" class="toolbar-button small-button" data-text="sandBack">← Worlds</button>
+            <div class="puzzle-info">
+              <h2 id="sandTitle" data-text="sandTitle">Sand Studio</h2>
+              <span id="sandOrder"></span> · <span id="sandRound"></span> · <span id="sandPercent" role="status"></span>
+            </div>
+            <div class="puzzle-actions">
+              <button type="button" id="dotsOpen" class="bonus-button" data-text="dotsOpen" hidden></button>
+              <button type="button" id="sandReset" class="toolbar-button small-button" data-text="sandReset">Reset</button>
+            </div>
+          </div>
           <div id="flasks" class="flasks" role="group" data-aria="sandTitle" aria-label="Sand Studio"></div>
           <div id="sandStream" class="sand-stream" aria-hidden="true"></div>
         </section>
@@ -162,13 +171,15 @@
       </div>
     </section>
     <section class="adventure" id="dotsGame" hidden aria-labelledby="dotsTitle">
-      <div class="journey-status sand-status">
-        <button type="button" id="dotsExit" class="toolbar-button small-button" data-text="sandTitle"></button>
-        <span id="dotsRound" class="sand-round"></span>
-        <button type="button" id="dotsReset" class="toolbar-button small-button" data-text="sandReset"></button>
-      </div>
       <div class="dots-scene">
-        <h2 id="dotsTitle" data-text="dotsTitle"></h2>
+        <div class="puzzle-heading">
+          <button type="button" id="dotsExit" class="toolbar-button small-button" data-text="sandBackShort"></button>
+          <div class="puzzle-info">
+            <h2 id="dotsTitle" data-text="dotsTitle"></h2>
+            <span id="dotsOrder"></span> · <span id="dotsRound"></span>
+          </div>
+          <button type="button" id="dotsReset" class="toolbar-button small-button" data-text="sandReset"></button>
+        </div>
         <div id="dotsBoard" role="group" aria-describedby="dotsMessage" data-aria="dotsTitle"></div>
         <strong id="dotsCount"></strong>
       </div>

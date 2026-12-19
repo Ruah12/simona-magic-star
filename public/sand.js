@@ -2,7 +2,7 @@
   'use strict';
 
   var capacity = 4;
-  var rounds = 8;
+  var rounds = window.gameRules.sandRounds;
   var palette = [
     ['#ee7581', '✿'], ['#f8d364', '☀'], ['#8dddaf', '◆'], ['#83acff', '●'],
     ['#ba9af9', '✦'], ['#efafd4', '♥'], ['#f5a265', '☾'], ['#6cdae0', '▲'],
@@ -182,7 +182,7 @@
       var problem = pending && pending.question;
       drawFlasks(pending ? pending.preview : state.board);
       el('sandRound').textContent = t('sandRound', { step: state.round, total: rounds });
-      el('sandPercent').textContent = t('percent', { percent: Math.floor(100 * sortedColors() / (state.round + 2)) });
+      el('sandPercent').textContent = t('sandSortedPercent', { percent: Math.floor(100 * sortedColors() / (state.round + 2)) });
       el('sandMessage').textContent = done ? t(state.round === rounds ? 'sandFinished' : 'sandSorted') :
         t(message, response ? { equation: response } : null);
       el('sandQuestion').hidden = !problem;

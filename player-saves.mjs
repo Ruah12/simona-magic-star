@@ -10,7 +10,7 @@ function integer(value, fallback = 0) {
 
 function sandState(sand) {
   const round = integer(sand?.round);
-  if (round < 1 || round > 8) return null;
+  if (round < 1 || round > rules.sandRounds) return null;
   const validBoard = board => Array.isArray(board) && board.length === round + 4 &&
     board.every(flask => Array.isArray(flask) && flask.length <= 4 &&
       flask.every(color => Number.isInteger(color) && color >= 0 && color < round + 2));

@@ -19,12 +19,14 @@
   ];
   var firstBonus = 5;
   var bowlCapacity = 12;
-  var worldSteps = worlds.slice(0, firstBonus).reduce(function (total, world) { return total + world.checkpoints.length; }, 0);
   var pets = ['hamster', 'omka', 'cat', 'hedgehog'];
   var capes = ['purple', 'mint', 'rose'];
   var avatars = ['ballerina', 'gymnast', 'explorer'];
   var dogLooks = ['plain', 'stars', 'moon'];
   var rules = window.gameRules;
+  var stages = worlds.concat([{ key: 'sand', icon: '⏳' }, { key: 'dots', icon: '●' }]);
+  var stageLengths = rules.lengths.concat(rules.sandRounds, rules.boards.length);
+  var totalTasks = stageLengths.reduce(function (total, length) { return total + length; }, 0);
   var progressStore = window.createGameProgress();
   var settingsKey = 'simona-ui-v1';
   var save = {
@@ -294,7 +296,6 @@
     setImage(omka.querySelector('.omka-idle'), omkaImage(ui.dogLook, 'seated'));
     setImage(omka.querySelector('.omka-sad'), omkaImage(ui.dogLook, 'seated-sad'));
     el('heroStar').hidden = !save.star;
-    el('starBadge').hidden = !save.star;
 
     var petIndex = atFinish() && save.mode !== 'sand' ? selectedPet : save.pet;
     var helper = petIndex >= 0 && pets[petIndex] !== 'omka' ? pets[petIndex] : '';
@@ -311,11 +312,13 @@
   }
 
   function buildMap() {
-    worlds.forEach(function () {
+    stages.forEach(function (stage) {
       var item = document.createElement('li');
       var icon = document.createElement('span');
+      item.dataset.stage = stage.key;
       icon.className = 'map-icon';
       icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = stage.icon;
       item.appendChild(icon);
       item.appendChild(document.createElement('span'));
       el('map').appendChild(item);
@@ -323,28 +326,42 @@
     });
   }
 
-  function updateWorldText() {
-    var current = worldText(save.level);
-    var bonus = save.level >= firstBonus;
-    var completed = worlds.slice(0, save.level).reduce(function (total, world) { return total + world.checkpoints.length; }, save.count);
-    var percent = bonus ? 100 : Math.floor(100 * completed / worldSteps);
-    el('journeyPercent').textContent = copy('percent', { percent: percent });
-    el('sceneOrder').textContent = copy(bonus ? 'bonusWorld' : 'mainWorld', {
-      step: bonus ? save.level - firstBonus + 1 : save.level + 1,
-      total: bonus ? worlds.length - firstBonus : firstBonus
+  function updateJourney() {
+    var completed = save.stats.best.concat(save.stats.sand, save.stats.dots);
+    var done = completed.reduce(function (sum, value) { return sum + value; }, 0);
+    var percent = Math.floor(100 * done / totalTasks);
+    var active = save.mode === 'adventure' ? worlds[save.level].key : save.mode;
+    el('starBadge').hidden = !save.star || save.mode !== 'adventure';
+    var counter = el('journeyCount');
+    var tally = done + ' / ' + totalTasks;
+    if (counter.textContent !== tally) {
+      counter.textContent = tally;
+      el('journeyPercent').textContent = percent + '%';
+      el('journeyFill').style.width = percent + '%';
+    }
+    mapItems.forEach(function (item, index) {
+      var key = stages[index].key;
+      var label = index < worlds.length ? worldText(index)[0] : copy(key + 'Label');
+      var result = copy('worldProgress', { count: completed[index], total: stageLengths[index] });
+      var bonus = index >= firstBonus && index < worlds.length;
+      var order = copy(bonus ? 'bonusStage' : 'stage', { step: index + 1, total: stages.length });
+      item.lastChild.textContent = label;
+      item.title = order + ' · ' + label + ' · ' + result;
+      item.setAttribute('aria-label', item.title);
+      item.classList.toggle('passed', completed[index] === stageLengths[index]);
+      if (key === active) {
+        item.setAttribute('aria-current', 'step');
+        el(save.mode === 'adventure' ? 'sceneOrder' : key + 'Order').textContent = order;
+      } else item.removeAttribute('aria-current');
     });
+  }
+
+  function updateWorldText() {
+    updateJourney();
+    var current = worldText(save.level);
     el('sceneTitle').textContent = current[1];
     el('instruction').textContent = current[3];
     el('sceneProgress').setAttribute('aria-label', copy('worldProgress', { count: save.count, total: levelLength(save.level) }));
-    mapItems.forEach(function (item, i) {
-      item.hidden = (i >= firstBonus) !== bonus;
-      item.lastChild.textContent = worldText(i)[0];
-      item.setAttribute('aria-label', worldText(i)[0]);
-      item.firstChild.textContent = i < save.level ? '✓' : worlds[i].icon;
-      item.classList.toggle('passed', i < save.level);
-      if (i === save.level) item.setAttribute('aria-current', 'step');
-      else item.removeAttribute('aria-current');
-    });
   }
 
   function renderWorld() {
@@ -765,8 +782,8 @@
         puzzles.appendChild(row);
       }
     }
-    if (save.star) listRounds('sand', 8);
-    if (stats.sand === 8) listRounds('dots', rules.boards.length);
+    if (save.star) listRounds('sand', rules.sandRounds);
+    if (stats.sand === rules.sandRounds) listRounds('dots', rules.boards.length);
     openDialog(progress, el('progressOpen'));
   }
 
@@ -774,13 +791,19 @@
     var sorting = save.mode === 'sand';
     el('adventure').hidden = save.mode !== 'adventure';
     el('dotsGame').hidden = save.mode !== 'dots';
-    el('dotsOpen').hidden = save.stats.sand !== 8;
     el('sandGame').hidden = !sorting;
     var scene = el(sorting ? 'sandScene' : 'scene');
     ['hero', 'omkaCorner', 'petArt', 'answerEffects'].forEach(function (id) {
       var element = el(id);
       if (element.parentElement !== scene) scene.appendChild(element);
     });
+  }
+
+  function savePuzzle(mode, state) {
+    save[mode] = state;
+    progressStore.write(save);
+    el('dotsOpen').hidden = save.stats.sand !== rules.sandRounds;
+    updateJourney();
   }
 
   var sandGame = window.createSandGame({
@@ -792,41 +815,34 @@
     onAnswer: function (state, correct, problem, done) {
       audio.unlock();
       audio.playCue(correct ? (done ? 'finish' : 'correct') : 'retry');
-      save.sand = state;
       countAnswer(correct);
-      progressStore.write(save);
-      el('dotsOpen').hidden = save.stats.sand !== 8;
+      savePuzzle('sand', state);
       lastAnswer = { correct: correct, equation: equation(problem, true), problem: problem };
       moveCharacters(true);
       renderFeedback();
       playCelebration(correct);
     },
     onChange: function (state) {
-      save.sand = state;
+      savePuzzle('sand', state);
       lastAnswer = null;
       celebration.clear();
       moveCharacters(false);
       renderFeedback();
-      progressStore.write(save);
     }
   });
 
   var dotsGame = window.createDotsGame({
     text: copy,
     onWin: function () { audio.unlock(); audio.playCue('finish'); },
-    onChange: function (state) {
-      save.dots = state;
-      progressStore.write(save);
-    }
+    onChange: function (state) { savePuzzle('dots', state); }
   });
 
   function enterDots() {
-    if (save.stats.sand !== 8) return;
+    if (save.stats.sand !== rules.sandRounds) return;
     celebration.clear();
     save.mode = 'dots';
     showMode();
-    save.dots = dotsGame.start(save.dots);
-    progressStore.write(save);
+    savePuzzle('dots', dotsGame.start(save.dots));
   }
 
   function enterSand() {
@@ -836,8 +852,7 @@
     lastAnswer = null;
     setImage(el('sandScenery'), 'assets/worlds/sand.jpg');
     showMode();
-    save.sand = sandGame.start(save.sand);
-    progressStore.write(save);
+    savePuzzle('sand', sandGame.start(save.sand));
     previewCharacters();
     moveCharacters(false);
     renderFeedback();
