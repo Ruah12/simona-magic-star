@@ -854,3 +854,91 @@ select {
 :root[data-motion="reduced"] .hero-worry { -webkit-mask-image: none; mask-image: none; }
 :root[data-motion="reduced"] .hero[data-reaction] .hero-idle { opacity: 0; }
 :root[data-motion="reduced"] .omka.crying .omka-tear:not(.second) { opacity: .8; }
+
+#playerName { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#profileCurrent, #scorePlayer { overflow-wrap: anywhere; }
+#profileChoices, .profile-actions, .score-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+.score-line { justify-content: space-between; font-weight: 750; color: var(--plum); }
+#profileForm { display: grid; gap: 7px; }
+#profileName { min-width: 0; background: var(--control); border: 1px solid var(--control-line); border-radius: 10px; color: var(--ink); padding: 10px; }
+#profileStatus { color: var(--retry); }
+.profile-actions { margin: 5px 0; }
+.profile-actions button { flex: auto; }
+#dotsOpen { padding: 0 10px; min-height: 36px; }
+.dots-scene {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: linear-gradient(#10193640, #1721387a), url("assets/worlds/observatory.jpg") center / cover;
+  color: #fff8d6;
+  border-radius: 18px;
+  text-shadow: 0 1px 6px #09101d;
+}
+#dotsTitle { font-size: clamp(22px, 3.4vh, 34px); }
+#dotsBoard {
+  display: grid;
+  grid-template-columns: repeat(var(--size), 1fr);
+  grid-template-rows: repeat(var(--size), 1fr);
+  width: min(88vw, max(260px, 100vh - 265px), 700px);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: #10213be8;
+  box-shadow: 0 0 0 2px #ffd78baf, 0 8px 40px #11172d88;
+  border-radius: 14px;
+}
+#dotsBoard.solved { box-shadow: 0 0 0 2px var(--gold), 0 0 30px #ffe295aa; }
+#dotsBoard button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 14%;
+  box-shadow: inset 0 0 0 1px #aaccff25;
+  background: transparent;
+  touch-action: none;
+  color: #152139;
+  font-weight: 850;
+  font-size: clamp(14px, 2.7vh, 26px);
+}
+#dotsBoard button:focus-visible { z-index: 3; outline-offset: -3px; outline-color: white; }
+#dotsBoard span { display: grid; place-items: center; z-index: 2; width: 8%; aspect-ratio: 1; border-radius: 50%; background: #b8e2ff40; pointer-events: none; }
+#dotsBoard .routed span { background: var(--dot); width: 20%; }
+#dotsBoard .endpoint span {
+  width: 64%;
+  background: radial-gradient(circle at 32% 24%, #ffffff72, transparent 55%), var(--dot);
+  box-shadow: 0 0 12px var(--dot), inset 0 0 0 2px #fff5;
+}
+#dotsBoard .drawing span { outline: 2px solid #fff; outline-offset: 3px; }
+#dotsBoard .right::before, #dotsBoard .down::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  background: var(--dot);
+  box-shadow: 0 0 9px var(--dot);
+  pointer-events: none;
+  border-radius: 99px;
+}
+#dotsBoard .right::before { left: 40%; top: 40%; width: 120%; height: 20%; }
+#dotsBoard .down::after { left: 40%; top: 40%; width: 20%; height: 120%; }
+.dots-dock { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+@media (max-width: 910px) {
+  .toolbar-label, .language-arrow { display: none; }
+  .toolbar-button { padding: 0 7px; }
+}
+@media (max-width: 520px) {
+  .sand-status { flex-wrap: wrap; padding: 4px 0; }
+  .toolbar .toolbar-button { min-width: 37px; padding: 0 4px; }
+  .dots-dock { font-size: 13px; }
+  .dots-scene { padding: 9px; }
+  #dotsBoard button { font-size: 15px; }
+}

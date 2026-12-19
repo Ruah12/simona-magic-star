@@ -24,6 +24,7 @@
   var capes = ['purple', 'mint', 'rose'];
   var avatars = ['ballerina', 'gymnast', 'explorer'];
   var dogLooks = ['plain', 'stars', 'moon'];
+  var rules = window.gameRules;
   var progressStore = window.createGameProgress();
   var settingsKey = 'simona-ui-v1';
   var save = {
@@ -79,10 +80,13 @@
     if (Number.isInteger(stored.outfit) && capes[stored.outfit]) save.outfit = stored.outfit;
     if (save.star) {
       save.sand = stored.sand || null;
-      if (stored.mode === 'sand') save.mode = 'sand';
+      save.dots = stored.dots;
+      if (stored.mode === 'sand' || stored.mode === 'dots') save.mode = stored.mode;
     }
 
     var stats = stored.stats || {};
+    save.stats.sand = stats.sand;
+    save.stats.dots = stats.dots;
     save.stats.attempts = count(stats.attempts, 0);
     save.stats.correct = Math.min(save.stats.attempts, count(stats.correct, 0));
     save.stats.journeys = count(stats.journeys, save.star ? 1 : 0);
@@ -94,6 +98,7 @@
   }
 
   restore(await progressStore.load());
+  rules.update(save);
   var launchUrl = new URL(window.location.href);
   if (launchUrl.searchParams.get('motion') === 'full') {
     ui.motion = 'full';
@@ -640,7 +645,9 @@
     updateWorldText();
     renderChallenge();
     previewCharacters();
+    el('playerName').textContent = progressStore.profile() || copy('profiles');
     if (save.mode === 'sand') sandGame.render();
+    if (save.mode === 'dots' && !el('dotsGame').hidden) dotsGame.render();
   }
 
   function showRange(slider, outputId) {
@@ -661,6 +668,7 @@
   }
 
   function closeDialog() {
+    if (activeDialog === el('profiles') && el('profileCreate').disabled) return;
     if (activeDialog === settings) suggestions.close();
     activeDialog.hidden = true;
     activeDialog = null;
@@ -692,8 +700,43 @@
     });
   }
 
+  function showProfiles() {
+    var name = progressStore.profile();
+    el('profileCurrent').textContent = name ? copy('profileCurrent', { name: name }) : copy('profileGuest');
+    el('profileClaim').hidden = !progressStore.hasGuest();
+    el('profileName').value = '';
+    el('profileStatus').textContent = '';
+    var choices = el('profileChoices');
+    choices.textContent = '';
+    progressStore.profiles().forEach(function (hero) {
+      if (name === hero) return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toolbar-button';
+      button.textContent = hero;
+      button.addEventListener('click', function () { changeProfile('select', hero); });
+      choices.appendChild(button);
+    });
+    openDialog(el('profiles'), el('profileOpen'));
+  }
+
+  async function changeProfile(action, name) {
+    if (el('profileCreate').disabled) return;
+    var buttons = el('profiles').querySelectorAll('button, input');
+    each(buttons, function (button) { button.disabled = true; });
+    el('profileStatus').textContent = copy('profileWait');
+    var error = await progressStore.change(action, name);
+    if (error) {
+      each(buttons, function (button) { button.disabled = false; });
+      el('profileStatus').textContent = copy(error);
+      el('profileName').focus();
+    }
+  }
+
   function showProgress() {
     var stats = save.stats;
+    el('scorePlayer').textContent = progressStore.profile() || copy('guest');
+    el('pointsTotal').textContent = stats.points;
     el('attemptTotal').textContent = stats.attempts;
     el('correctTotal').textContent = stats.correct;
     el('journeyTotal').textContent = stats.journeys;
@@ -704,17 +747,34 @@
       var title = document.createElement('span');
       var score = document.createElement('strong');
       title.textContent = world.icon + ' ' + worldText(index)[1];
-      score.textContent = stats.best[index] + ' / ' + levelLength(index);
+      score.textContent = stats.best[index] + ' / ' + levelLength(index) +
+        (stats.best[index] === levelLength(index) ? '  ·  +' + rules.award('world', index) : '');
       item.appendChild(title);
       item.appendChild(score);
       list.appendChild(item);
     });
+    var puzzles = el('puzzleBest');
+    puzzles.textContent = '';
+    function listRounds(mode, total) {
+      for (var i = 0; i < total; i++) {
+        var row = document.createElement('li');
+        var points = document.createElement('strong');
+        points.textContent = i < stats[mode] ? '✓  +' + rules.award(mode, i) : '—';
+        row.textContent = copy(mode + 'Title') + '  ·  ' + (i + 1);
+        row.appendChild(points);
+        puzzles.appendChild(row);
+      }
+    }
+    if (save.star) listRounds('sand', 8);
+    if (stats.sand === 8) listRounds('dots', rules.boards.length);
     openDialog(progress, el('progressOpen'));
   }
 
   function showMode() {
     var sorting = save.mode === 'sand';
-    el('adventure').hidden = sorting;
+    el('adventure').hidden = save.mode !== 'adventure';
+    el('dotsGame').hidden = save.mode !== 'dots';
+    el('dotsOpen').hidden = save.stats.sand !== 8;
     el('sandGame').hidden = !sorting;
     var scene = el(sorting ? 'sandScene' : 'scene');
     ['hero', 'omkaCorner', 'petArt', 'answerEffects'].forEach(function (id) {
@@ -735,6 +795,7 @@
       save.sand = state;
       countAnswer(correct);
       progressStore.write(save);
+      el('dotsOpen').hidden = save.stats.sand !== 8;
       lastAnswer = { correct: correct, equation: equation(problem, true), problem: problem };
       moveCharacters(true);
       renderFeedback();
@@ -749,6 +810,24 @@
       progressStore.write(save);
     }
   });
+
+  var dotsGame = window.createDotsGame({
+    text: copy,
+    onWin: function () { audio.unlock(); audio.playCue('finish'); },
+    onChange: function (state) {
+      save.dots = state;
+      progressStore.write(save);
+    }
+  });
+
+  function enterDots() {
+    if (save.stats.sand !== 8) return;
+    celebration.clear();
+    save.mode = 'dots';
+    showMode();
+    save.dots = dotsGame.start(save.dots);
+    progressStore.write(save);
+  }
 
   function enterSand() {
     if (!save.star) return;
@@ -815,8 +894,15 @@
 
   el('settingsOpen').addEventListener('click', showSettings);
   el('progressOpen').addEventListener('click', showProgress);
-  [el('settingsClose'), el('progressClose')].forEach(function (button) { button.addEventListener('click', closeDialog); });
-  [settings, progress].forEach(function (dialog) {
+  el('profileOpen').addEventListener('click', showProfiles);
+  el('profileForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    changeProfile('select', el('profileName').value);
+  });
+  el('profileCreate').addEventListener('click', function () { changeProfile('create', el('profileName').value); });
+  el('profileClaim').addEventListener('click', function () { changeProfile('claim', el('profileName').value); });
+  [el('settingsClose'), el('progressClose'), el('profileClose')].forEach(function (button) { button.addEventListener('click', closeDialog); });
+  [settings, progress, el('profiles')].forEach(function (dialog) {
     dialog.addEventListener('click', function (event) { if (event.target === dialog) closeDialog(); });
   });
   [musicOn, effectsOn, track].forEach(function (input) { input.addEventListener('change', updateAudioSettings); });
@@ -828,6 +914,8 @@
   el('bonusButton').addEventListener('click', function () { advance(true); });
   el('sandOpen').addEventListener('click', enterSand);
   el('starBadge').addEventListener('click', enterSand);
+  el('dotsOpen').addEventListener('click', enterDots);
+  el('dotsExit').addEventListener('click', enterSand);
   el('sandExit').addEventListener('click', leaveSand);
   window.addEventListener('resize', function () {
     moveCharacters(false);
@@ -879,4 +967,5 @@
   applyLanguage();
   render(false);
   if (save.mode === 'sand') enterSand();
+  if (save.mode === 'dots') enterDots();
 })();

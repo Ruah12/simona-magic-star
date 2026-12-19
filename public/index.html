@@ -7,17 +7,19 @@
   <meta name="description" id="description" content="Solve puzzles, open portals, and help the animals light up the star.">
   <title>Simona and the Magic Star</title>
   <link rel="icon" type="image/png" href="assets/star.png">
-  <link rel="stylesheet" href="styles.css?v=20261212.2">
+  <link rel="stylesheet" href="styles.css?v=20261212.3">
   <link rel="preload" as="image" href="assets/characters/simona-ballerina-motion.webp">
   <link rel="preload" as="image" href="assets/characters/omka-eating.webp">
-  <script defer src="text.js?v=20261212.2"></script>
-  <script defer src="audio.js?v=20261212.2"></script>
-  <script defer src="effects.js?v=20261212.2"></script>
-  <script defer src="character-motion.js?v=20261212.2"></script>
-  <script defer src="sand.js?v=20261212.2"></script>
-  <script defer src="suggestions.js?v=20261212.2"></script>
-  <script defer src="progress.js?v=20261212.2"></script>
-  <script defer src="game.js?v=20261212.2"></script>
+  <script defer src="text.js?v=20261212.3"></script>
+  <script defer src="audio.js?v=20261212.3"></script>
+  <script defer src="effects.js?v=20261212.3"></script>
+  <script defer src="character-motion.js?v=20261212.3"></script>
+  <script defer src="rules.js?v=20261212.3"></script>
+  <script defer src="dots.js?v=20261212.3"></script>
+  <script defer src="sand.js?v=20261212.3"></script>
+  <script defer src="suggestions.js?v=20261212.3"></script>
+  <script defer src="progress.js?v=20261212.3"></script>
+  <script defer src="game.js?v=20261212.3"></script>
 </head>
 <body>
   <main class="page" id="page">
@@ -27,6 +29,7 @@
         <button type="button" class="toolbar-button language-button" id="languageSwitch" aria-label="Switch language to Russian"><span id="languageCode" aria-hidden="true">EN</span><span class="language-arrow" aria-hidden="true">↔</span></button>
         <button type="button" class="toolbar-button" id="themeSwitch" aria-label="Switch to light theme" aria-pressed="true"><span class="toolbar-icon" id="themeIcon" aria-hidden="true">☾</span><span class="toolbar-label" id="themeLabel">Dark</span></button>
         <button type="button" class="toolbar-button" id="musicSwitch" aria-label="Play music" aria-pressed="false"><span class="toolbar-icon music-icon" aria-hidden="true">♫</span><span class="toolbar-label" data-text="musicShort">Music</span></button>
+        <button type="button" class="toolbar-button" id="profileOpen" aria-haspopup="dialog" data-aria="profiles"><span class="toolbar-icon" aria-hidden="true">♙</span><span class="toolbar-label" id="playerName"></span></button>
         <button type="button" class="toolbar-button" id="progressOpen" aria-haspopup="dialog" aria-label="Progress" data-aria="progress"><span class="toolbar-icon" aria-hidden="true">▤</span><span class="toolbar-label" data-text="progress">Progress</span></button>
         <button type="button" class="toolbar-button" id="settingsOpen" aria-haspopup="dialog" aria-label="Settings" data-aria="settings"><span class="toolbar-icon" aria-hidden="true">⚙︎</span><span class="toolbar-label" data-text="settings">Settings</span></button>
       </div>
@@ -134,6 +137,7 @@
       <div class="journey-status sand-status">
         <button type="button" id="sandExit" class="toolbar-button small-button" data-text="sandBack">← Worlds</button>
         <span id="sandRound" class="sand-round"></span>
+        <button type="button" id="dotsOpen" class="bonus-button" data-text="dotsOpen" hidden></button>
         <button type="button" id="sandReset" class="toolbar-button small-button" data-text="sandReset">Reset</button>
         <span id="sandPercent" class="percent" role="status">0%</span>
       </div>
@@ -157,7 +161,45 @@
         </section>
       </div>
     </section>
+    <section class="adventure" id="dotsGame" hidden aria-labelledby="dotsTitle">
+      <div class="journey-status sand-status">
+        <button type="button" id="dotsExit" class="toolbar-button small-button" data-text="sandTitle"></button>
+        <span id="dotsRound" class="sand-round"></span>
+        <button type="button" id="dotsReset" class="toolbar-button small-button" data-text="sandReset"></button>
+      </div>
+      <div class="dots-scene">
+        <h2 id="dotsTitle" data-text="dotsTitle"></h2>
+        <div id="dotsBoard" role="group" aria-describedby="dotsMessage" data-aria="dotsTitle"></div>
+        <strong id="dotsCount"></strong>
+      </div>
+      <div class="challenge dots-dock">
+        <p id="dotsMessage" role="status"></p>
+        <button type="button" id="dotsNext" class="primary" hidden></button>
+      </div>
+    </section>
   </main>
+
+  <div class="modal" id="profiles" hidden>
+    <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="profilesTitle">
+      <header class="settings-heading">
+        <h2 id="profilesTitle" data-text="profiles"></h2>
+        <button type="button" id="profileClose" class="close-button" data-aria="profileClose">×</button>
+      </header>
+      <p id="profileCurrent"></p>
+      <div id="profileChoices"></div>
+      <form id="profileForm">
+        <label for="profileName" data-text="profileName"></label>
+        <input id="profileName" type="text" maxlength="24" required autocapitalize="off" autocomplete="off" aria-describedby="profileHelp">
+        <p id="profileHelp" class="progress-note" data-text="profileHelp"></p>
+        <div class="profile-actions">
+          <button type="submit" id="profileSelect" class="primary" data-text="profileSelect"></button>
+          <button type="button" id="profileCreate" class="bonus-button" data-text="profileCreate"></button>
+        </div>
+        <button type="button" class="toolbar-button" id="profileClaim" data-text="profileClaim" hidden></button>
+        <p id="profileStatus" role="status"></p>
+      </form>
+    </section>
+  </div>
 
   <div class="modal" id="settings" hidden>
     <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -238,13 +280,16 @@
         <h2 id="progressTitle" data-text="progress">Прогресс</h2>
         <button type="button" id="progressClose" class="close-button" aria-label="Закрыть прогресс" data-aria="closeProgress">×</button>
       </header>
+      <p class="score-line"><span id="scorePlayer"></span><span><strong id="pointsTotal">0</strong> <span data-text="points"></span></span></p>
       <dl class="progress-totals">
         <div><dt data-text="attempts">Ответов</dt><dd id="attemptTotal">0</dd></div>
         <div><dt data-text="correct">Верных</dt><dd id="correctTotal">0</dd></div>
         <div><dt data-text="journeys">Путешествий</dt><dd id="journeyTotal">0</dd></div>
       </dl>
+      <p class="progress-note" data-text="pointsNote"></p>
       <p class="progress-label" data-text="best">Лучший результат в каждом мире</p>
       <ol id="worldBest" class="world-best"></ol>
+      <ol id="puzzleBest" class="world-best"></ol>
       <p class="progress-note" data-text="stored">Progress is saved in this browser and backed up online in the published game.</p>
     </section>
   </div>

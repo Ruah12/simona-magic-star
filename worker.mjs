@@ -54,9 +54,10 @@ async function syncProgress(request, env, origin) {
   const cookies = (request.headers.get('Cookie') || '').split(';').map(cookie => cookie.trim());
   const value = cookies.find(cookie => cookie.startsWith(`${name}=`))?.slice(name.length + 1);
   const cookie = /^[A-Za-z0-9_-]{43}$/.test(value || '') ? value : null;
-  const { id, progress } = await env.PLAYER_SAVES.getByName('game-progress').sync(cookie, input.visit, ip, input.progress, input.opening);
-  const response = json({ progress });
-  if (input.opening || cookie !== id) {
+  const { id, ...result } = await env.PLAYER_SAVES.getByName('game-progress').sync(cookie, input.visit, ip, input);
+  if (result.error) return json(result, 409);
+  const response = json(result);
+  if (input.opening || input.action || !cookie) {
     response.headers.set('Set-Cookie', `${name}=${id}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`);
   }
   return response;
