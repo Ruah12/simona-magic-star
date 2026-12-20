@@ -2,7 +2,7 @@
   'use strict';
 
   var worlds = [
-    { key: 'burrows', icon: '🐹', checkpoints: [[14, 68], [38, 68], [63, 68], [87, 68]],
+    { key: 'burrows', icon: '🐹', checkpoints: [[14, 52], [38, 50], [63, 50], [87, 52]],
       path: [[12, 89], [22, 88], [38, 89], [55, 89], [72, 89]], omkaGround: 90 },
     { key: 'doors', icon: '🐶', checkpoints: [[19, 68], [35, 68], [50, 68], [65, 68], [81, 68]],
       path: [[11, 91], [21, 91], [34, 91], [47, 91], [60, 91], [73, 91]], omkaGround: 92 },
@@ -99,6 +99,11 @@
     });
   }
 
+  var worldAspect = 1536 / 920;
+  var panoramaAspect = 3;
+  var lastView;
+  // Start painting the opening scene while waiting for the player profile.
+  setImage(el('scenery'), sceneryUrl('burrows', el('scene')));
   restore(await progressStore.load());
   rules.update(save);
   var launchUrl = new URL(window.location.href);
@@ -125,7 +130,6 @@
   var motionStrength = el('visualIntensity');
   var motionMode = el('motionMode');
   var suggestions = window.setupSuggestions(copy, function () { return ui.language; });
-  var portraitLayout = window.matchMedia('(orientation: portrait)');
   var balancePuzzles = [];
   for (var a = 2; a <= 9; a++) {
     for (var b = a; b <= 9; b++) {
@@ -206,18 +210,35 @@
     reply.style.setProperty('--reply-tail', Math.max(12, Math.min(width - 12, head - left)) + 'px');
   }
 
-  function sceneProjection(scene, subjectX, screenX) {
+  function sceneryUrl(key, scene) {
+    var wide = scene.clientWidth > scene.clientHeight * worldAspect;
+    return 'assets/worlds/' + key + (wide ? '-wide.webp' : '.jpg');
+  }
+
+  function sceneProjection(scene, key, point, targetX) {
     var width = scene.clientWidth;
     var height = scene.clientHeight;
-    var wide = width / height > 2.35;
-    var imageWidth = wide ? width : Math.max(width, height * 1536 / 920);
-    var imageHeight = wide ? height : Math.max(height, width * 920 / 1536);
-    var extra = imageWidth - width;
-    var offset = screenX === null ? extra / 2 : Math.max(0, Math.min(extra, (imageWidth * subjectX - width * screenX) / 100));
-    scene.style.setProperty('--scene-image-fit', wide ? 'fill' : 'cover');
-    scene.style.setProperty('--camera-position', (extra ? offset * 100 / extra : 50) + '%');
-    return function (point) {
-      return [(imageWidth * point[0] - offset * 100) / width, 100 - imageHeight * (100 - point[1]) / height];
+    lastView = { scene: scene, width: width, height: height };
+    // Both paintings share the original map in the centre, at full scene height.
+    // Only the margins grow when the player widens the window.
+    var scale = height * worldAspect / width;
+    var src = sceneryUrl(key, scene);
+    setImage(scene.querySelector('.scenery'), src);
+    var extended = width > height * panoramaAspect;
+    scene.classList.toggle('extended-scene', extended);
+    if (extended) {
+      scene.style.setProperty('--wings', 'url("' + src + '")');
+      scene.style.setProperty('--wing-width', (width - height * panoramaAspect) / 2 + 'px');
+    }
+
+    var center = 50;
+    if (scale > 1 && point) {
+      var travel = 50 * (scale - 1);
+      center = Math.max(50 - travel, Math.min(50 + travel, targetX - (point[0] - 50) * scale));
+    }
+    scene.style.setProperty('--camera-center', center + '%');
+    return function (position) {
+      return [center + (position[0] - 50) * scale, position[1]];
     };
   }
 
@@ -237,8 +258,15 @@
     var point = inSand ? [13, 83] : world.path[save.count];
     var edge = (hero.offsetWidth / 2 + 8) / width * 100;
     var limit = Math.max(edge, corner.offsetLeft / width * 100 - edge - 3);
-    var cameraX = portraitLayout.matches && !inSand ? Math.min(limit, 23 + 38 * save.count / levelLength(save.level)) : null;
-    var project = sceneProjection(scene, point[0], cameraX);
+    var cameraX = Math.min(limit, 23 + 38 * save.count / levelLength(save.level));
+    var checkpoint = world.checkpoints[save.count];
+    if (!inSand && checkpoint) {
+      // Leave room for the next stop without pushing Simona off the left edge.
+      var distance = (checkpoint[0] - point[0]) * scene.clientHeight * worldAspect / width;
+      cameraX = Math.max(edge, Math.min(cameraX, 95 - distance));
+    }
+    var project = inSand ? sceneProjection(scene, 'sand') :
+      sceneProjection(scene, world.key, point, cameraX);
     var position = project(point);
     var x = Math.min(limit, Math.max(edge, inSand ? point[0] : position[0]));
     if (!inSand) markers.forEach(function (marker, index) {
@@ -246,7 +274,8 @@
       marker.style.left = projected[0] + '%';
       marker.style.top = projected[1] + '%';
     });
-    corner.style.top = project([0, inSand ? 84 : world.omkaGround])[1] + '%';
+    if (!inSand) el('portal').style.left = Math.min(91, project([91, 46])[0]) + '%';
+    corner.style.top = (inSand ? 84 : world.omkaGround) + '%';
     positionOmkaReply();
 
     if (animate || !lastAnswer) {
@@ -369,7 +398,6 @@
     sceneLevel = save.level;
     var world = worlds[save.level];
     el('scene').setAttribute('data-world', world.key);
-    setImage(el('scenery'), 'assets/worlds/' + world.key + '.jpg');
     el('magicStar').hidden = world.key !== 'ice';
     el('trail').textContent = '';
     el('sceneProgress').textContent = '';
@@ -389,7 +417,9 @@
       segments.push(segment);
     });
     var next = worlds[save.level + 1];
-    if (next) new Image().src = 'assets/worlds/' + (save.level === firstBonus - 1 ? 'sand' : next.key) + '.jpg';
+    if (next && save.mode === 'adventure') {
+      new Image().src = sceneryUrl(save.level === firstBonus - 1 ? 'sand' : next.key, el('scene'));
+    }
   }
 
   function renderProgress(animate) {
@@ -843,6 +873,7 @@
     save.mode = 'dots';
     showMode();
     savePuzzle('dots', dotsGame.start(save.dots));
+    sceneProjection(el('dotsScene'), 'observatory');
   }
 
   function enterSand() {
@@ -850,7 +881,6 @@
     celebration.clear();
     save.mode = 'sand';
     lastAnswer = null;
-    setImage(el('sandScenery'), 'assets/worlds/sand.jpg');
     showMode();
     savePuzzle('sand', sandGame.start(save.sand));
     previewCharacters();
@@ -932,10 +962,20 @@
   el('dotsOpen').addEventListener('click', enterDots);
   el('dotsExit').addEventListener('click', enterSand);
   el('sandExit').addEventListener('click', leaveSand);
-  window.addEventListener('resize', function () {
-    moveCharacters(false);
+  function resizeScene() {
+    var scene = el(save.mode === 'dots' ? 'dotsScene' : save.mode === 'sand' ? 'sandScene' : 'scene');
+    if (!scene.clientWidth || !scene.clientHeight) return;
+    if (lastView && lastView.scene === scene && lastView.width === scene.clientWidth && lastView.height === scene.clientHeight) return;
+    if (save.mode === 'dots') sceneProjection(scene, 'observatory');
+    else moveCharacters(false);
     celebration.resize();
-  });
+  }
+  if (window.ResizeObserver) {
+    var sceneObserver = new ResizeObserver(resizeScene);
+    ['scene', 'sandScene', 'dotsScene'].forEach(function (id) { sceneObserver.observe(el(id)); });
+  } else {
+    window.addEventListener('resize', resizeScene);
+  }
 
   document.addEventListener('click', function (event) {
     if (event.target instanceof Element && event.target.closest('button')) celebration.clear();

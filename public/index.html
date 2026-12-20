@@ -7,7 +7,7 @@
   <meta name="description" id="description" content="Solve puzzles, open portals, and help the animals light up the star.">
   <title>Simona and the Magic Star</title>
   <link rel="icon" type="image/png" href="assets/star.png">
-  <link rel="stylesheet" href="styles.css?v=20261219.1">
+  <link rel="stylesheet" href="styles.css?v=20261220.1">
   <link rel="preload" as="image" href="assets/characters/simona-ballerina-motion.webp">
   <link rel="preload" as="image" href="assets/characters/omka-eating.webp">
   <script defer src="text.js?v=20261219.1"></script>
@@ -19,7 +19,7 @@
   <script defer src="sand.js?v=20261219.1"></script>
   <script defer src="suggestions.js?v=20261212.3"></script>
   <script defer src="progress.js?v=20261212.3"></script>
-  <script defer src="game.js?v=20261219.1"></script>
+  <script defer src="game.js?v=20261220.1"></script>
 </head>
 <body>
   <main class="page" id="page">
@@ -49,7 +49,7 @@
     <section class="adventure" id="adventure" aria-labelledby="title">
       <div class="game">
         <section class="scene" id="scene" aria-labelledby="sceneTitle">
-          <img class="scenery" id="scenery" src="assets/worlds/burrows.jpg" alt="">
+          <img class="scenery" id="scenery" alt="">
           <div class="scene-shade"></div>
           <div id="trail" class="trail" aria-hidden="true"></div>
           <div id="magicStar" class="magic-star" aria-hidden="true" hidden>
@@ -171,7 +171,8 @@
       </div>
     </section>
     <section class="adventure" id="dotsGame" hidden aria-labelledby="dotsTitle">
-      <div class="dots-scene">
+      <div class="dots-scene" id="dotsScene">
+        <img class="scenery" alt="">
         <div class="puzzle-heading">
           <button type="button" id="dotsExit" class="toolbar-button small-button" data-text="sandBackShort"></button>
           <div class="puzzle-info">
